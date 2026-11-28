@@ -3767,8 +3767,20 @@ function fixBets(){
     const obs=fixed.filter(x=>!mine.some(o=>o.left===x.left&&o.top===x.top)).concat(done);
     const set=(x,y)=>{seat.style.setProperty('--bx',x+'px');seat.style.setProperty('--by',y+'px')};
     const score=()=>{const r=b.getBoundingClientRect();return obs.reduce((t,x)=>t+area(r,x),0)};
-    // 候補：テーブルの上（自分は手札をよけて中央側へ、ほかの人は席の側へ少しずつ戻す）
-    const cand=(hero?[1,1.5,2,2.5,3,3.5,4]:[1,.85,.7,.55,.4]).map(f=>[bx*f,by*f,false]);
+    // 候補：テーブルの上（自分は手札をよけて中央側へ少しだけ、ほかの人は席の側へ少しずつ戻す）
+    // 自分のチップを中央へ遠くまで動かすと、人数が多いとテーブルの上のほう（ほかの人の席の近く）まで行ってしまい、誰のチップかわからなくなる
+    const cand=(hero?[1]:[1,.85,.7,.55,.4]).map(f=>[bx*f,by*f,false]);
+    if(hero){
+      // いつもの場所（手札のすぐ上）に置けなければ：手札のすぐ右 → すぐ左（手札の高さの真ん中）→ 少しだけ中央側
+      const cs=[...seat.querySelectorAll('.hole .card')].map(e=>e.getBoundingClientRect()).filter(r=>r.width>0);
+      if(cs.length){
+        set(0,0);
+        const sr=seat.getBoundingClientRect(),k=sr.height/(seat.offsetHeight||1)||1,r0=b.getBoundingClientRect();
+        const cx=r0.left+r0.width/2,cy=r0.top+r0.height/2,L=Math.min(...cs.map(r=>r.left)),R=Math.max(...cs.map(r=>r.right)),my=(Math.min(...cs.map(r=>r.top))+Math.max(...cs.map(r=>r.bottom)))/2,sd=r0.width/2+6;
+        cand.push([(R+sd-cx)/k,(my-cy)/k,false],[(L-sd-cx)/k,(my-cy)/k,false]);
+      }
+      cand.push([bx*1.5,by*1.5,false]);
+    }
     if(!hero){
       // テーブルに置けなければ：名前の下 → 名札の横（中央側）→ 名札の横（反対側）
       set(0,0);
