@@ -304,6 +304,7 @@ details.rules .tourprev span{font-family:var(--f-num);color:var(--ink);white-spa
 details.rules .tourprev span.ante{color:var(--gold-hi)}
 .fields{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
 .fields label{display:flex;flex-direction:column;gap:4px;font-size:.75rem;color:var(--muted)}
+.fields .val{background:rgba(0,0,0,.18);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:10px;font-size:.95rem;font-family:var(--f-num)} /* ゲスト用：見るだけのルール */
 .fields input,.fields select{background:rgba(0,0,0,.3);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:10px;font:inherit;font-size:16px;width:100%;min-width:0}
 .foot{padding:10px 16px calc(14px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:8px}
 
@@ -1768,12 +1769,13 @@ function onPeersHost(peers){
 
 /* ---------- local setup ---------- */
 let setupRows=[{name:'あなた',kind:'local'},{name:'ミナト',kind:'cpu'},{name:'サクラ',kind:'cpu'},{name:'ケンジ',kind:'cpu'},{name:'ユイ',kind:'cpu'},{name:'ソウタ',kind:'cpu'}];
-let setupCfg={chips:1000,sb:10,bb:20,every:10,rebuy:true,mode:'ring',speed:'normal',lvMin:5}; // mode: ring＝リングゲーム／tour＝トーナメント
+let setupCfg={chips:1000,sb:10,bb:20,every:10,rebuy:true,mode:'ring',speed:'normal',lvMin:5,seat:'random'}; // mode: ring＝リングゲーム／tour＝トーナメント。seat: random＝開始時に席をシャッフル／order＝参加した順
 let rulesOpen=false;
 function readCfg(){
   const num=(id,d)=>{const el=$(id);const v=el?parseInt(el.value,10):NaN;return Number.isFinite(v)&&v>0?v:d};
   if(!$('#cf-chips'))return;
   setupCfg.chips=num('#cf-chips',1000);
+  if($('#cf-seat'))setupCfg.seat=$('#cf-seat').value==='order'?'order':'random';
   if($('#cf-mode'))setupCfg.mode=$('#cf-mode').value==='tour'?'tour':'ring';
   if($('#cf-sb')){setupCfg.sb=num('#cf-sb',10);setupCfg.bb=Math.max(num('#cf-bb',20),setupCfg.sb);setupCfg.every=+$('#cf-every').value||0;setupCfg.rebuy=$('#cf-rebuy').value==='1'}
   if($('#cf-speed')){setupCfg.speed=TOUR_SPEED[$('#cf-speed').value]?$('#cf-speed').value:'normal';setupCfg.lvMin=Math.max(1,Math.min(60,num('#cf-lvmin',5)))}
@@ -1783,13 +1785,35 @@ function tourPreview(c){
   const L=tourLevels(c.chips,c.speed);
   return L.slice(0,8).map((l,k)=>`<span${k===TOUR_ANTE_FROM?' class="ante"':''}>${fmt(l.sb)}/${fmt(l.bb)}</span>`).join(' → ')+' …';
 }
+/* ルールの一行まとめ（ルール設定の見出しの横に出す） */
+function rulesSummary(c){
+  const tour=c.mode==='tour';
+  return`${fmt(c.chips)}チップ · ${tour?`トーナメント（${TOUR_SPEED[c.speed]||'普通'}・${c.lvMin}分ごと）`:`${c.sb}/${c.bb} · リバイ${c.rebuy?'あり':'なし'}`}`;
+}
+/* ゲスト（ホスト以外）の待合室用：ホストが決めたルールを見るだけ。ホストが変えると、届いた状態に合わせて書きかわる */
+let guestRulesOpen=false;
+function guestRulesBody(c){
+  const tour=c.mode==='tour',v=(k,t)=>`<label>${k}<span class="val">${t}</span></label>`;
+  return`<div class="fields">
+      ${v('遊び方',tour?'トーナメント':'リングゲーム')}${v('初期チップ',fmt(c.chips))}${v('席順',c.seat==='order'?'参加した順':'シャッフル')}
+      ${tour?v('ブラインドの上がり方',TOUR_SPEED[c.speed]||'普通')+v('レベルが上がる間隔',c.lvMin+'分')
+        :v('ブラインド倍増',c.every?c.every+'ハンド毎':'なし')+v('ブラインド',fmt(c.sb)+' / '+fmt(c.bb))+v('リバイ',c.rebuy?'あり':'なし')}
+    </div>
+    ${tour?`<p class="note tourprev">ブラインド：${tourPreview(c)}<br>レベル${TOUR_ANTE_FROM+1}からBBアンティ（BBの人がBBと同じ額をもう一度払う）。リバイ・途中参加なし。最後の1人になるまで続き、脱落した順に順位が付きます。</p>`
+      :`<p class="note" style="margin-top:10px">ノーリミット・テキサスホールデム。ベットの上限は手元のチップ全部（オールイン）です。${c.rebuy?'チップが0になっても何回でも初期チップを買い直して次のハンドから戻れます。':'チップが0になったら、そのゲームはおしまいです。'}</p>`}
+    <p class="note" style="margin-top:6px">ルールを決めるのはホストです。</p>`;
+}
+function guestRulesHTML(c){
+  return`<details class="rules" id="g-rules" ${guestRulesOpen?'open':''}><summary>ルール<small id="g-rules-sum">${rulesSummary(c)}</small></summary><div id="g-rules-body">${guestRulesBody(c)}</div></details>`;
+}
 function rulesHTML(){
   const tour=setupCfg.mode==='tour';
   return`<details class="rules" id="rules" ${rulesOpen?'open':''}>
-    <summary>ルール設定<small>${fmt(setupCfg.chips)}チップ · ${tour?`トーナメント（${TOUR_SPEED[setupCfg.speed]||'普通'}・${setupCfg.lvMin}分ごと）`:`${setupCfg.sb}/${setupCfg.bb} · リバイ${setupCfg.rebuy?'あり':'なし'}`}</small></summary>
+    <summary>ルール設定<small>${rulesSummary(setupCfg)}</small></summary>
     <div class="fields">
       <label>遊び方<select id="cf-mode"><option value="ring" ${tour?'':'selected'}>リングゲーム</option><option value="tour" ${tour?'selected':''}>トーナメント</option></select></label>
       <label>初期チップ<input type="number" inputmode="numeric" id="cf-chips" min="20" step="10" value="${setupCfg.chips}"></label>
+      <label>席順<select id="cf-seat"><option value="random" ${setupCfg.seat!=='order'?'selected':''}>シャッフル</option><option value="order" ${setupCfg.seat==='order'?'selected':''}>参加した順</option></select></label>
       ${tour?`<label>ブラインドの上がり方<select id="cf-speed">${Object.entries(TOUR_SPEED).map(([v,t])=>`<option value="${v}" ${setupCfg.speed===v?'selected':''}>${t}</option>`).join('')}</select></label>
       <label>レベルが上がる間隔（分）<input type="number" inputmode="numeric" id="cf-lvmin" min="1" max="60" value="${setupCfg.lvMin}"></label>
     </div>
@@ -2000,6 +2024,7 @@ function renderLobby(){
     const cn=$('#l-count');if(cn)cn.textContent=list.length;
     const w=$('#l-wait');if(w)w.innerHTML=lobbyWaitHTML();
     const e=$('#l-err');if(e)e.textContent=APP.err;
+    if(!host&&$('#g-rules')){const c={...setupCfg,...(S&&S.settings||{})};$('#g-rules-sum').innerHTML=rulesSummary(c);$('#g-rules-body').innerHTML=guestRulesBody(c)}
     fitLobby();
     return;
   }
@@ -2016,7 +2041,7 @@ function renderLobby(){
     <button class="wide-btn" id="l-invite">招待リンクを送る</button>
     <ol class="steps"><li>上のボタンで友達に招待リンクを送る</li><li>友達は名前を入れて「部屋に入る」を押す</li><li>${host?'そろったらスタート':'ホストがスタートするのを待つ'}</li></ol>
     <p class="err" id="l-err">${esc(APP.err)}</p>
-    ${host?rulesHTML():''}
+    ${host?rulesHTML():guestRulesHTML({...setupCfg,...(S&&S.settings||{})})}
     </div>
     <div class="lobby-right">
     <div class="count"><div class="lbl">参加者<small>${host?'入ってきた人が自動で並びます':'ホストの画面と同じ並び'}</small></div><span class="n" id="l-count">${list.length}</span></div>
@@ -2028,6 +2053,7 @@ function renderLobby(){
   $('#l-back').onclick=leaveOnline;
   $('#l-invite').onclick=e=>shareInvite(e.currentTarget);
   bindLobbyList();
+  if(!host)$('#g-rules').ontoggle=e=>{guestRulesOpen=e.target.open;fitLobby()};
   if(host){
     $('#rules').ontoggle=e=>{rulesOpen=e.target.open;fitLobby()};
     $$('#rules input,#rules select').forEach(el=>el.onchange=()=>{readCfg();publish();rulesOpen=true;renderLobby()});
@@ -2231,7 +2257,10 @@ function startGame(list){
     G.cfg.rebuy=false;G.every=0;G.cfg.lvMin=Math.max(1,Math.min(60,+G.cfg.lvMin||5));
     const L=tourLv(0);G.sb=L.sb;G.bb=L.bb;G.ante=0;G.tour={lv:0,end:Date.now()+G.cfg.lvMin*60000,paused:false,left:0};
   }
-  G.players=list.slice(0,MAXP).map((q,i)=>mkPlayer(q,i,G.cfg.chips));
+  const seats=list.slice(0,MAXP);
+  if(G.cfg.seat!=='order')shuffle(seats); // 席順シャッフル（暗号の乱数で並べかえる）
+  G.players=seats.map((q,i)=>mkPlayer(q,i,G.cfg.chips));
+  if(G.cfg.seat!=='order'&&seats.length>2)log('席をシャッフルしました','sys');
   APP.screen='game';APP.sheet=null;
   newHand();
 }
