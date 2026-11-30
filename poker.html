@@ -28,6 +28,23 @@
 @keyframes loaderSlow{to{opacity:1}}
 @keyframes loaderIn{from{opacity:0}}
 @media (prefers-reduced-motion:reduce){.loader .chip{animation-duration:3s}}
+/* CPUのタイプを選ぶ欄 */
+.prow:has(> .cstw){flex-wrap:wrap}
+.prow .cstw{flex-basis:100%;display:flex;align-items:center;gap:8px;padding:0 4px 4px 2.2em;font-size:.75rem;color:var(--muted)}
+.cst{background:rgba(0,0,0,.35);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:6px 8px;font:inherit;font-size:.8rem;min-width:0}
+.prow .cstw .cst{flex:1}
+.lobby-cst[open]>summary{margin-bottom:8px}
+.lobby-cst .cstw{display:flex;align-items:center;gap:8px;font-size:.85rem;margin-top:6px}
+.lobby-cst .cstw span{flex:0 0 5.5em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lobby-cst .cst{flex:1}
+.cpu-tools{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.cpu-tools .plain{font-size:.8rem;padding:10px 8px;display:flex;align-items:center;justify-content:center;gap:8px}
+.cpu-tools b{font-size:.72rem}
+.cpu-tools b.on{color:var(--gold-hi)}.cpu-tools b.off{color:var(--muted)}
+.cpu-note{font-size:.7rem;margin-top:6px}
+.cpu-set{font-size:.8rem;color:var(--muted);text-align:center;margin:2px 0 6px}
+.cpu-set b{color:var(--ink)}
+.ln .cpust{font-style:normal;font-size:.68rem;margin-left:6px;padding:1px 6px;border-radius:6px;background:rgba(255,255,255,.1);color:var(--gold-hi)}
 /* 名札をタッチしたときの「今日のプレイ」 */
 #app [data-j] .oplate,#app .seat[data-j]{cursor:pointer}
 .pstat h3 small{display:block;font-size:.72rem;font-weight:500;color:var(--muted);margin-top:2px}
@@ -504,6 +521,12 @@ details.rules .tourprev span.ante{color:var(--gold-hi)}
 .lobby .plist.dense .pn{font-size:.76rem}
 .lobby .plist.dense .tag{font-size:.52rem;padding:0 3px}
 .lobby .plist.dense .x{width:24px;height:24px;font-size:.9rem}
+/* 縦長の画面：ルール設定・CPUのタイプを開いている間は、参加者の一覧をつぶさず全員分の高さで出す（画面はスクロールして見る）。
+   閉じているときは上のとおり1画面に収める。横長（左右2列）はもともとつぶれないので対象外 */
+@media (orientation:portrait),(max-width:559px){
+  .scroll.lobby:has(details[open])>.lobby-right{flex:none}
+  .scroll.lobby:has(details[open]) .plist{flex:none;overflow:visible}
+}
 
 @media (orientation:portrait) and (max-height:600px){
   .scroll.lobby{gap:6px;padding-block:4px}
@@ -1817,7 +1840,7 @@ function onPeersHost(peers){
 
 /* ---------- local setup ---------- */
 let setupRows=[{name:'あなた',kind:'local'},{name:'ミナト',kind:'cpu'},{name:'サクラ',kind:'cpu'},{name:'ケンジ',kind:'cpu'},{name:'ユイ',kind:'cpu'},{name:'ソウタ',kind:'cpu'}];
-let setupCfg={chips:1000,sb:10,bb:20,every:10,rebuy:true,mode:'ring',speed:'normal',lvMin:5,seat:'random'}; // mode: ring＝リングゲーム／tour＝トーナメント。seat: random＝開始時に席をシャッフル／order＝参加した順
+let setupCfg={chips:1000,sb:10,bb:20,every:10,rebuy:true,mode:'ring',speed:'normal',lvMin:5,seat:'random',hideStyle:false}; // hideStyle：CPUのタイプをゲーム中は隠す（結果画面で答え合わせ） // mode: ring＝リングゲーム／tour＝トーナメント。seat: random＝開始時に席をシャッフル／order＝参加した順
 let rulesOpen=false;
 function readCfg(){
   const num=(id,d)=>{const el=$(id);const v=el?parseInt(el.value,10):NaN;return Number.isFinite(v)&&v>0?v:d};
@@ -1833,6 +1856,19 @@ function tourPreview(c){
   const L=tourLevels(c.chips,c.speed);
   return L.slice(0,8).map((l,k)=>`<span${k===TOUR_ANTE_FROM?' class="ante"':''}>${fmt(l.sb)}/${fmt(l.bb)}</span>`).join(' → ')+' …';
 }
+/* CPUのタイプを選ぶ欄（CPUと対戦の準備画面・待合室のホスト） */
+function styleSelHTML(v,attr){
+  return`<select class="cst" ${attr} aria-label="CPUのタイプ">${Object.entries(CPU_STYLES).map(([k,o])=>`<option value="${k}" ${v===k?'selected':''}>${o.name}</option>`).join('')}<option value="random" ${v==='random'?'selected':''}>ランダム（始めるときに決める）</option></select>`;
+}
+/* CPUのタイプのまとめ操作：全員ランダム・タイプを隠す */
+function styleToolsHTML(){
+  return`<div class="cpu-tools"><button class="plain" id="cst-all">CPUを全員ランダム</button><button class="plain" id="cst-hide" role="switch" aria-checked="${!!setupCfg.hideStyle}">タイプを隠す<b class="${setupCfg.hideStyle?'on':'off'}">${setupCfg.hideStyle?'オン':'オフ'}</b></button></div>
+    <p class="note cpu-note">タイプを隠すと、ゲーム中は誰が何タイプかわかりません。名札をタッチして出る「今日のプレイ」から当ててみてください（答えはゲーム終了の結果画面）。</p>`;
+}
+/* ゲーム中にCPUのタイプを見せてよいか（隠す設定なら、ゲームが終わるまで見せない） */
+const styleShown=V=>!((V&&V.settings)||(G&&G.cfg)||setupCfg).hideStyle||(V&&(V.status==='over'||V.ended));
+const styleName=k=>CPU_STYLES[k]?CPU_STYLES[k].name:k==='random'?'ランダム':'';
+
 /* ルールの一行まとめ（ルール設定の見出しの横に出す） */
 function rulesSummary(c){
   const tour=c.mode==='tour';
@@ -1843,7 +1879,7 @@ let guestRulesOpen=false;
 function guestRulesBody(c){
   const tour=c.mode==='tour',v=(k,t)=>`<label>${k}<span class="val">${t}</span></label>`;
   return`<div class="fields">
-      ${v('遊び方',tour?'トーナメント':'リングゲーム')}${v('初期チップ',fmt(c.chips))}${v('席順',c.seat==='order'?'参加した順':'シャッフル')}
+      ${v('遊び方',tour?'トーナメント':'リングゲーム')}${v('初期チップ',fmt(c.chips))}${v('席順',c.seat==='order'?'参加した順':'シャッフル')}${v('CPUのタイプ',c.hideStyle?'隠す':'見せる')}
       ${tour?v('ブラインドの上がり方',TOUR_SPEED[c.speed]||'普通')+v('レベルが上がる間隔',c.lvMin+'分')
         :v('ブラインド倍増',c.every?c.every+'ハンド毎':'なし')+v('ブラインド',fmt(c.sb)+' / '+fmt(c.bb))+v('リバイ',c.rebuy?'あり':'なし')}
     </div>
@@ -2092,8 +2128,10 @@ function renderSetup(){
           <button data-i="${i}" data-v="local" class="${r.kind==='local'?'on':''}">人間</button>
           <button data-i="${i}" data-v="cpu" class="${r.kind==='cpu'?'on':''}">CPU</button>
         </div>
+        ${r.kind==='cpu'?`<label class="cstw"><span>タイプ</span>${styleSelHTML(r.style||'std',`data-cs="${i}"`)}</label>`:''}
       </div>`).join('')}
     </div>
+    ${setupRows.some(r=>r.kind==='cpu')?styleToolsHTML():''}
   </div>
   <div class="foot"><button class="confirm" id="start">${setupRows.length}人でスタート</button></div>`;
   const re=()=>{syncNames();readCfg();renderSetup()};
@@ -2106,7 +2144,10 @@ function renderSetup(){
   $('#m-cpu').onclick=()=>{syncNames();setupRows.forEach((r,i)=>{const was=r.kind;r.kind=i>0?'cpu':'local';if(i===0&&was==='cpu')r.name=APP.name||'あなた';if(i>0&&was!=='cpu')r.name=CPU_NAMES[(i-1)%CPU_NAMES.length]});re()};
   $('#m-human').onclick=()=>{syncNames();setupRows.forEach((r,i)=>{if(r.kind==='cpu')r.name=`プレイヤー${i+1}`;r.kind='local'});re()};
   $$('.seg button').forEach(b=>b.onclick=()=>{const r=setupRows[+b.dataset.i];if(r.kind!==b.dataset.v){syncNames();r.kind=b.dataset.v;re()}});
-  $('#start').onclick=()=>{syncNames();readCfg();startGame(setupRows.map((r,i)=>({pid:'p'+i,name:r.name.trim()||`プレイヤー${i+1}`,kind:r.kind})))};
+  $$('[data-cs]').forEach(el=>el.onchange=()=>{setupRows[+el.dataset.cs].style=el.value});
+  const st=$('#cst-all');if(st)st.onclick=()=>{syncNames();setupRows.forEach(r=>{if(r.kind==='cpu')r.style='random'});buzz(8);re()};
+  const hd=$('#cst-hide');if(hd)hd.onclick=()=>{syncNames();setupCfg.hideStyle=!setupCfg.hideStyle;buzz(8);re()};
+  $('#start').onclick=()=>{syncNames();readCfg();startGame(setupRows.map((r,i)=>({pid:'p'+i,name:r.name.trim()||`プレイヤー${i+1}`,kind:r.kind,style:r.style||'std'})))};
 }
 
 /* ---------- screens: online lobby ---------- */
@@ -2119,6 +2160,7 @@ function renderLobby(){
     if(i===0)tags.push('<i class="crown"></i><span class="tag b">ホスト</span>');
     if(p.pid===APP.pid)tags.push('<span class="tag c">あなた</span>');
     if(p.kind==='cpu')tags.push('<span class="tag c">CPU</span>');
+    if(p.kind==='cpu'&&!host&&!(S&&S.settings||setupCfg).hideStyle&&p.style)tags.push(`<span class="tag c">${esc(styleName(p.style))}</span>`);
     return`<div class="prow"><span class="idx">${i+1}</span><span class="pn">${esc(p.name)}</span>${tags.join('')}
       ${host&&p.kind==='cpu'?`<button class="x" data-cpu="${esc(p.pid)}" aria-label="${esc(p.name)}を外す">×</button>`:''}</div>`;
   }).join('');
@@ -2147,6 +2189,9 @@ function renderLobby(){
     <ol class="steps"><li>上のボタンで友達に招待リンクを送る</li><li>友達は名前を入れて「部屋に入る」を押す</li><li>${host?'そろったらスタート':'ホストがスタートするのを待つ'}</li></ol>
     <p class="err" id="l-err">${esc(APP.err)}</p>
     ${host?rulesHTML():guestRulesHTML({...setupCfg,...(S&&S.settings||{})})}
+    ${host&&APP.lobbyCpus.length?`<details class="rules lobby-cst" id="cst-box" ${APP.cstOpen?'open':''}><summary>CPUのタイプ<small>${setupCfg.hideStyle?'隠す · ':''}${APP.lobbyCpus.map(c=>styleName(c.style||'std')).join('・')}</small></summary>
+      ${APP.lobbyCpus.map(c=>`<label class="cstw"><span>${esc(c.name)}</span>${styleSelHTML(c.style||'std',`data-lcs="${esc(c.pid)}"`)}</label>`).join('')}
+      ${styleToolsHTML()}</details>`:''}
     </div>
     <div class="lobby-right">
     <div class="count"><div class="lbl">参加者<small>${host?'入ってきた人が自動で並びます':'ホストの画面と同じ並び'}</small></div><span class="n" id="l-count">${list.length}</span></div>
@@ -2165,11 +2210,15 @@ function renderLobby(){
     $('#l-cpu').onclick=()=>{
       if(lobbyList().length>=MAXP)return;
       const used=new Set(lobbyList().map(p=>p.name));
-      APP.lobbyCpus.push({pid:'cpu-'+Math.random().toString(36).slice(2,8),name:CPU_NAMES.find(n=>!used.has(n))||'CPU',kind:'cpu'});
-      buzz(8);publish();renderLobby();
+      APP.lobbyCpus.push({pid:'cpu-'+Math.random().toString(36).slice(2,8),name:CPU_NAMES.find(n=>!used.has(n))||'CPU',kind:'cpu',style:'std'});
+      buzz(8);publish();$('#app').dataset.screen='';renderLobby(); // CPUのタイプのまとめ操作も出すので作り直す
     };
+    const cbx=$('#cst-box');if(cbx)cbx.ontoggle=e=>{APP.cstOpen=e.target.open;fitLobby()};
+    $$('[data-lcs]').forEach(el=>el.onchange=()=>{const c=APP.lobbyCpus.find(c=>c.pid===el.dataset.lcs);if(c){c.style=el.value;publish();APP.cstOpen=true;$('#app').dataset.screen='';renderLobby()}});
+    const sa=$('#cst-all');if(sa)sa.onclick=()=>{APP.cstOpen=true;APP.lobbyCpus.forEach(c=>c.style='random');buzz(8);publish();$('#app').dataset.screen='';renderLobby()};
+    const sh=$('#cst-hide');if(sh)sh.onclick=()=>{APP.cstOpen=true;setupCfg.hideStyle=!setupCfg.hideStyle;buzz(8);publish();$('#app').dataset.screen='';renderLobby()};
     $('#l-start').onclick=()=>{readCfg();const l=lobbyList();if(l.length<2)return;
-      startGame(l.map(p=>({pid:p.pid,name:p.name,kind:p.pid===APP.pid?'local':p.kind==='cpu'?'cpu':'remote'})))};
+      startGame(l.map(p=>({pid:p.pid,name:p.name,kind:p.pid===APP.pid?'local':p.kind==='cpu'?'cpu':'remote',style:p.style||'std'})))};
   }
   fitLobby();
 }
@@ -2193,7 +2242,9 @@ function lobbyWaitHTML(){
   if(APP.S.players&&!APP.S.players.some(p=>p.pid===APP.pid))return APP.S.players.length>=MAXP?`満員です（最大${MAXP}人）。空きが出ると入れます`:'参加者に追加されるのを待っています…';
   return'ホストのスタートを待っています…';
 }
-function bindLobbyList(){$$('[data-cpu]').forEach(b=>b.onclick=()=>{APP.lobbyCpus=APP.lobbyCpus.filter(c=>c.pid!==b.dataset.cpu);publish();renderLobby()})}
+function bindLobbyList(){
+  $$('[data-cpu]').forEach(b=>b.onclick=()=>{APP.lobbyCpus=APP.lobbyCpus.filter(c=>c.pid!==b.dataset.cpu);publish();$('#app').dataset.screen='';renderLobby()});
+}
 
 /* ---------- engine (local & host) ---------- */
 let G=null;
@@ -2367,7 +2418,7 @@ const localHumans=()=>G.players.filter(p=>p.kind==='local');
 function nextIdx(from,pred){const n=G.players.length;for(let k=1;k<=n;k++){const i=((from+k)%n+n)%n;if(pred(G.players[i]))return i}return -1}
 function log(text,kind=''){G.log.push({text,kind});if(G.log.length>200)G.log.shift()}
 const cardsTxt=cs=>cs.map(c=>RL(c.r)+SUIT[c.s]).join(' ');
-const mkPlayer=(q,i,chips,wait=false)=>({id:i,pid:q.pid,name:q.name,kind:q.kind,chips,hand:[],bet:0,total:0,folded:false,allin:false,acted:false,actedBet:null,out:false,kicked:false,
+const mkPlayer=(q,i,chips,wait=false)=>({id:i,pid:q.pid,name:q.name,kind:q.kind,style:q.kind==='cpu'?q.style||'std':'',chips,hand:[],bet:0,total:0,folded:false,allin:false,acted:false,actedBet:null,out:false,kicked:false,
   waitBB:wait,missedBB:false,shown:false,mucked:false,lastAction:'',best:null,won:0,rebuys:0,lastRebuy:0});
 function freshG(){return{ro:null,players:[],pending:[],cfg:{...setupCfg},dealer:-1,sb:setupCfg.sb,bb:setupCfg.bb,every:setupCfg.every,handNo:0,board:[],deck:[],street:'',cur:-1,turnId:0,currentBet:0,minRaise:setupCfg.bb,
   log:[],phase:'play',reveal:-1,showdown:false,winCards:new Set(),timer:null,say:'',sayN:0,sbI:-1,bbI:-1,sbSeat:-1,lastAggr:-1,tabled:false,potResults:[]}}
@@ -2418,7 +2469,7 @@ function startGame(list){
     G.cfg.rebuy=false;G.every=0;G.cfg.lvMin=Math.max(1,Math.min(60,+G.cfg.lvMin||5));
     const L=tourLv(0);G.sb=L.sb;G.bb=L.bb;G.ante=0;G.tour={lv:0,end:Date.now()+G.cfg.lvMin*60000,paused:false,left:0};
   }
-  const seats=list.slice(0,MAXP);
+  const seats=list.slice(0,MAXP).map(q=>q.kind==='cpu'&&q.style==='random'?{...q,style:CPU_STYLE_KEYS[rnd(CPU_STYLE_KEYS.length)]}:q); // CPUのタイプ「ランダム」はここで決める
   if(G.cfg.seat!=='order')shuffle(seats); // 席順シャッフル（暗号の乱数で並べかえる）
   G.players=seats.map((q,i)=>mkPlayer(q,i,G.cfg.chips));
   G.ps=psLoad(); // 今日の記録の続きから
@@ -3081,7 +3132,7 @@ function aiPost(p,rb,toCall){
   const board=G.board,B=aiBoard(board),ix=AI_IX[key(p.hand[0])+key(p.hand[1])],hv=B.h[ix],draw=!!B.d[ix];
   const opps=G.players.filter(q=>q!==p&&!q.out&&!q.folded),n=opps.length,pot=potG();
   const st=G.street,left={flop:2,turn:1,river:0}[st],eff=aiEff(p,opps)-p.total-p.bet+p.bet;
-  const eq=aiEquity(p,opps,board,aiIters(n));
+  const eq=aiEquity(p,opps,board,aiIters(n));p.aiEq=eq; // タイプの調整（aiStyle）でも使う
   const ip=opps.every(q=>seatOrder(q)<seatOrder(p));
   const mine=aiRange(p);let tot=0,val=0,air=0,better=0;
   const vLine=st==='river'?.75:.72,aLine=st==='river'?.4:.3;
@@ -3122,11 +3173,75 @@ function aiPost(p,rb,toCall){
   return{t:'fold'};
 }
 
+/* ---------- CPUのタイプ（CPUと対戦・待合室で1人ずつ選ぶ） ----------
+   std＝標準（戦略表どおり。今までのCPU）。ほかの4つは、標準の考え方をもとに
+   「参加する手の広さ」「レイズにするかコールにするか」「フロップ以降に賭ける回数・ブラフの量」を変える。
+   数字は 開発/公開用/sim-style.js で、「今日のプレイ」のタイプ判定（psType）どおりに見えるか確かめて決めた */
+const CPU_STYLES={
+  std:{name:'標準'},
+  tag:{name:'タイトアグレッシブ',open:17,agg:.9,cont:7,re:3.5},
+  tp:{name:'タイトパッシブ',open:13,agg:.12,cont:6,re:1.5},
+  lag:{name:'ルースアグレッシブ',open:42,agg:.85,cont:18,re:8},
+  lp:{name:'ルースパッシブ',open:45,agg:.06,cont:30,re:1.2}
+};
+const CPU_STYLE_KEYS=['tag','tp','lag','lp'];
+const styleOf=p=>CPU_STYLES[p.style]&&p.style!=='std'?CPU_STYLES[p.style]:null;
+/* プリフロップ：タイプの広さで参加を決める。スタックが浅いとき（12BB以下）は標準のオールイン判断に任せる */
+function aiPreStyle(p,rb,toCall,S){
+  const pct=handPct(p.hand[0],p.hand[1]),bb=G.bb,hist=(G.hist||[]).filter(h=>h.st==='preflop');
+  const lv=hist.filter(h=>h.t==='raise').length,limpers=hist.filter(h=>h.t==='call'&&h.lv===0).length;
+  const live=G.players.filter(q=>q!==p&&!q.out&&!q.folded),n=G.players.filter(q=>!q.out).length;
+  if(aiEff(p,live)/bb<=12)return null;
+  const m=psLooseLine(n)/30; // 人数が少ないほど、みんな広く参加する（「今日のプレイ」のタイトとルースの境目と同じ割合で広げる）
+  S={...S,open:Math.min(95,S.open*m),cont:Math.min(95,S.cont*m),re:S.re*m};
+  const hit=(w,e)=>Math.random()<inRange(pct,w,e);
+  const raise=to=>rb?{t:'raise',to:aiTo(p,rb,to)}:{t:'call'};
+  const pass=()=>toCall>0?{t:'fold'}:{t:'call'};
+  if(lv===0){
+    if(!hit(S.open,Math.max(1.5,S.open*.1)))return p.id===G.bbI||toCall===0?{t:'call'}:pass();
+    if(pct<=2.5||Math.random()<S.agg)return rb?raise((n<=2?2.3:2.5+limpers)*bb):{t:'call'};
+    return{t:'call'};
+  }
+  const cb=G.currentBet,size=toCall/bb,commit=toCall>=p.chips*.5;
+  const f=lim(4/Math.max(size,1),.35,1.2)*(lv>=2?.5:1)*(commit&&p.style!=='lp'?.6:1);
+  if(rb&&hit(S.re*(lv>=2?.5:1),.5))return lv>=2||p.chips+p.bet<=cb*3.5?{t:'raise',to:rb.max}:raise(3*cb+limpers*bb);
+  if(hit(S.cont*f,Math.max(1,S.cont*f*.1)))return{t:'call'};
+  return pass();
+}
+/* フロップ以降：標準の判断（d）をタイプに合わせて変える */
+function aiPostStyle(p,rb,toCall,d,S){
+  const eq=p.aiEq==null?.5:p.aiEq,pot=potG(),odds=toCall/(pot+toCall||1),k=p.style;
+  const bet=frac=>rb?{t:'raise',to:aiTo(p,rb,G.currentBet+(pot+toCall)*frac)}:{t:'call'};
+  if(k==='tp'){ // 強いときだけ賭ける。コールで控えめに
+    if(d.t==='raise')return eq>=.82&&Math.random()<.55?d:{t:toCall>0?'call':'call'};
+    if(d.t==='call'&&toCall>0&&eq*.92<odds)return{t:'fold'};
+    return d;
+  }
+  if(k==='lp'){ // なかなか降りない。自分からはあまり賭けない
+    if(d.t==='raise')return eq>=.85&&Math.random()<.35?d:{t:'call'};
+    if(d.t==='fold'&&eq>=odds*.5&&toCall<=p.chips*.6)return{t:'call'};
+    return d;
+  }
+  if(k==='lag'){ // ブラフも含めてどんどん攻める
+    if(d.t==='call'&&toCall===0&&rb&&Math.random()<(eq>=.45?.6:.38))return bet(.6);
+    if(d.t==='call'&&toCall>0&&rb&&Math.random()<(eq>=.55?.35:.12))return bet(.8);
+    return d;
+  }
+  if(k==='tag'){ // 手を選んでいるぶん、入ったら積極的に
+    if(d.t==='call'&&toCall===0&&rb&&Math.random()<(eq>=.5?.45:.15))return bet(.55);
+    if(d.t==='call'&&toCall>0&&rb&&eq>=.62&&Math.random()<.3)return bet(.75);
+    return d;
+  }
+  return d;
+}
 function cpuAct(){
   const p=G.players[G.cur];if(!p||p.kind!=='cpu'||G.phase!=='play')return;
-  const toCall=Math.max(0,G.currentBet-p.bet),rb=raiseBounds(p);
+  const toCall=Math.max(0,G.currentBet-p.bet),rb=raiseBounds(p),S=styleOf(p);
   let d;
-  try{d=G.street==='preflop'?aiPre(p,rb,toCall):aiPost(p,rb,toCall)}
+  try{
+    if(G.street==='preflop')d=(S&&aiPreStyle(p,rb,toCall,S))||aiPre(p,rb,toCall);
+    else{d=aiPost(p,rb,toCall);if(S)d=aiPostStyle(p,rb,toCall,d,S)}
+  }
   catch(e){d={t:toCall>0?'fold':'call'}}
   act(d.t,d.to);
 }
@@ -3158,7 +3273,7 @@ function restoreG(S,sec){
     currentBet:S.currentBet,minRaise:S.minRaise,phase:S.phase==='done'?'done':S.phase==='over'?'over':'play',showdown:!!S.showdown,winCards:new Set(S.winCards||[]),
     say:S.say||'',sayN:S.sayN||0,sbI:S.sbI,bbI:S.bbI,sbSeat:S.sbSeat??S.sbI,lastAggr:S.lastAggr??-1,tabled:!!S.tabled,ro:S.ro||null,potResults:S.potResults||[],
     log:(S.log||[]).slice(),board:(S.board||[]).map(dec),deck:(sec.deck||[]).map(dec),fresh:99});
-  G.players=S.players.map((q,i)=>({id:i,pid:q.pid,name:q.name,kind:q.pid===APP.pid?'local':q.kind==='cpu'?'cpu':'remote',chips:q.chips,hand:((sec.hands||{})[q.pid]||[]).map(dec),
+  G.players=S.players.map((q,i)=>({id:i,pid:q.pid,name:q.name,kind:q.pid===APP.pid?'local':q.kind==='cpu'?'cpu':'remote',style:q.style||'',chips:q.chips,hand:((sec.hands||{})[q.pid]||[]).map(dec),
     bet:q.bet,total:q.total,folded:q.folded,allin:q.allin,acted:!!q.acted,actedBet:q.actedBet??null,out:q.out,kicked:!!q.kicked,waitBB:!!q.waitBB,missedBB:!!q.missedBB,
     shown:!!q.shown,mucked:!!q.mucked,lastAction:q.lastAction||'',best:q.bestName?{name:q.bestName}:null,won:q.won||0,rebuys:q.rebuys||0,lastRebuy:q.lastRebuy||0,
     ante:q.ante||0,start:q.start||0,place:q.place||0,bustHand:q.bustHand||0,bustLv:q.bustLv||0}));
@@ -3178,7 +3293,7 @@ function viewFromG(){
     showdown:G.showdown,tabled:G.tabled,ro:G.ro?{st:G.ro.st,hold:G.ro.hold,next:G.ro.next,k:G.ro.k,pots:G.ro.pots,rev:G.ro.rev,eqH:G.ro.eqH}:null,lastAggr:G.lastAggr,winCards:[...G.winCards],say:G.say,sayN:G.sayN,log:G.log.slice(-60),pending:G.pending.map(q=>q.name),rebuy:!!G.cfg.rebuy,rebuyChips:G.cfg.chips,
     pots:G.phase==='play'&&G.handNo>0?computePots().map(p=>({amount:p.amount,n:p.eligible.length})):[],potResults:G.potResults||[],watchers:APP.role==='host'?APP.watchers||0:0,lastHand:G.lastHand||null,ended:!!G.ended,tally:{max:(G.tally||{}).max||null,best:(G.tally||{}).best||null,st:G.aiS||{}},
     ps:psView(),
-    players:G.players.map(p=>({sk:statKey(p),pid:p.pid,name:p.name,kind:p.kind==='cpu'?'cpu':'human',chips:p.chips,bet:p.bet,total:p.total,folded:p.folded,allin:p.allin,acted:p.acted,actedBet:p.actedBet,
+    players:G.players.map(p=>({sk:statKey(p),style:p.style||'',pid:p.pid,name:p.name,kind:p.kind==='cpu'?'cpu':'human',chips:p.chips,bet:p.bet,total:p.total,folded:p.folded,allin:p.allin,acted:p.acted,actedBet:p.actedBet,
       out:p.out,kicked:p.kicked,waitBB:p.waitBB,missedBB:p.missedBB,shown:p.shown,mucked:p.mucked,lastAction:p.lastAction,won:p.won,bestName:p.best&&(p.shown||G.tabled)?p.best.name:'',rebuys:p.rebuys,lastRebuy:p.lastRebuy,...eqOf(p),ante:p.ante||0,start:p.start||0,place:p.place||0,bustHand:p.bustHand||0,bustLv:p.bustLv||0,
       show:p.hand.length&&!p.out&&(p.shown||(!p.folded&&(G.tabled||spect)))?p.hand.map(key):(spect&&p.hand.length?p.hand.map(key):null)}))};
 }
@@ -3501,6 +3616,7 @@ function pstatHTML(V){
       <div class="grab"></div>
       <button class="sheet-x" id="close-x" aria-label="閉じる">×</button>
       <h3>${esc(p.name)}<small>今日 ${o?o.h:0}ハンド</small></h3>
+      ${p.kind==='cpu'&&p.style?`<p class="cpu-set">${styleShown(V)?`CPUのタイプ設定：<b>${esc(styleName(p.style))}</b>`:'CPUのタイプは隠しています（答えはゲーム終了の結果画面）'}</p>`:''}
       ${body}
       <p class="note psnote">数えているのは、テーブルでみんなが見ていたアクションと、公開された手札だけです。全員に同じものが出ます。朝5時にリセットされます。</p>
       <button class="plain" id="close">閉じる</button>
@@ -3666,7 +3782,7 @@ function resultHTML(V,i){
     <h3>${V.tour?`トーナメント結果<small class="rs-sub">${V.players.length}人・${V.handNo}ハンド・レベル${V.tour.lv+1}まで</small>`:`${V.handNo}ハンドの結果`}</h3>
     <div class="rs-list">${rows.map((r,k)=>{const pl=V.tour?(r.p.place||k+1):k+1;return`<div class="rs-row ${r.j===i?'mine':''} ${pl===1?'top':''} ${V.tour&&pl<=3?'podium p'+pl:''}">
       <span class="rk">${pl===1?'<i class="crown"></i>':pl}</span>
-      <span class="ln">${esc(r.p.name)}<small>${V.tour?`${tourBustTxt(r.p)||'—'} · 参加率 ${r.vp}%`:`参加率 ${r.vp}% · ${r.wins}勝${r.p.rebuys?` · リバイ${r.p.rebuys}`:''}`}</small></span>
+      <span class="ln">${esc(r.p.name)}${r.p.kind==='cpu'&&r.p.style&&styleShown(V)?`<em class="cpust">${esc(styleName(r.p.style))}</em>`:''}<small>${V.tour?`${tourBustTxt(r.p)||'—'} · 参加率 ${r.vp}%`:`参加率 ${r.vp}% · ${r.wins}勝${r.p.rebuys?` · リバイ${r.p.rebuys}`:''}`}</small></span>
       <span class="num ${V.tour?'':r.net>0?'plus':r.net<0?'minus':''}">${V.tour?`${pl}位`:signed(r.net)}</span>
     </div>`}).join('')}</div>
     <div class="rs-awards">
