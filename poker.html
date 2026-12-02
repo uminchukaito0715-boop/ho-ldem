@@ -4486,17 +4486,20 @@ function fxBanner(big,sub,kind=''){
 }
 /* カットイン：強い手札が自分に配られたとき、自分の画面だけに出す。帯の色は強さ順に 金＞赤＞青。
    音や振動は出さない（同じ部屋で遊んでいると、まわりに手札がばれるため）。タップで消せる */
-const CUT_PAIRS={14:['gold','POCKET ROCKETS','ポケットエース'],13:['gold','COWBOYS','ポケットキング'],12:['red','LADIES','ポケットクイーン'],
-  11:['red','FISHHOOKS','ポケットジャック'],10:['blue','DIMES','ポケットテン'],9:['blue','POCKET NINES','ポケットナイン'],8:['blue','SNOWMEN','ポケットエイト']};
+const CUT_PAIRS={14:['gold','POCKET ROCKETS','ポケットエース'],13:['gold','COWBOYS','ポケットキング'],12:['gold','LADIES','ポケットクイーン'],
+  11:['red','FISHHOOKS','ポケットジャック'],10:['red','DIMES','ポケットテン'],9:['red','POCKET NINES','ポケットナイン'],
+  8:['blue','SNOWMEN','ポケットエイト'],7:['blue','HOCKEY STICKS','ポケットセブン']};
+/* 出す手はヨコサワ式ハンドレンジのAランク以上（SS＝金・S＝赤・A＝青）。約10回に1回。
+   [高いほう,低いほう]→[スーテッドの色,オフスートの色（nullなら出さない）,あだ名,読み] */
+const CUT_TWO=[[14,13,'gold','gold','BIG SLICK','エース・キング'],[14,12,'red','red','BIG CHICK','エース・クイーン'],
+  [14,11,'red','blue','AJAX','エース・ジャック'],[13,12,'red','blue','MARRIAGE','キング・クイーン'],
+  [14,10,'red',null,'ACE-TEN','エース・テン'],[13,11,'blue',null,'KOJAK','キング・ジャック'],
+  [12,11,'blue',null,'MAVERICK','クイーン・ジャック'],[11,10,'blue',null,'JACK-TEN','ジャック・テン']];
 function goodHand(cs){
-  const [a,b]=cs.map(c=>typeof c==='string'?dec(c):c).sort((x,y)=>y.r-x.r),s=a.s===b.s,st=s?'（スーテッド）':'';
-  const G3=(t,big,sub)=>({t,big,sub});
-  if(a.r===b.r){const x=CUT_PAIRS[a.r];return x?G3(...x):null}
-  if(a.r===14&&b.r===13)return G3('red','BIG SLICK','エース・キング'+st);
-  if(a.r===14&&b.r===12)return G3('blue','BIG CHICK','エース・クイーン'+st);
-  if(a.r===14&&b.r===11&&s)return G3('blue','AJAX','エース・ジャック（スーテッド）');
-  if(a.r===13&&b.r===12&&s)return G3('blue','MARRIAGE','キング・クイーン（スーテッド）');
-  return null;
+  const [a,b]=cs.map(c=>typeof c==='string'?dec(c):c).sort((x,y)=>y.r-x.r),s=a.s===b.s;
+  if(a.r===b.r){const x=CUT_PAIRS[a.r];return x?{t:x[0],big:x[1],sub:x[2]}:null}
+  const x=CUT_TWO.find(h=>h[0]===a.r&&h[1]===b.r),t=x&&(s?x[2]:x[3]);
+  return t?{t,big:x[4],sub:x[5]+(s?'（スーテッド）':'')}:null;
 }
 function cutIn(cs,g){
   const fx=$('#fx');if(!fx)return;
