@@ -76,11 +76,22 @@
 .banner.peekonly.after{background:rgba(0,0,0,.55);color:#e6e6e6}
 .banner .peektxt.next{font-weight:500;opacity:.9}
 .banner .peektxt+.peektxt{margin-top:2px}
-.peekrow .bbtns button[aria-pressed="true"]{background:#fff;color:#111}
-.peekrow{flex-wrap:wrap;row-gap:8px} /* ボタンが3つあるので2段目に。見出しを細切れにしない */
-.peekrow>span:first-child{flex:1 1 100%}
-.peekrow .bbtns{flex:1 1 100%;display:flex;gap:6px}
-.peekrow .bbtns button{flex:1}
+.peekrow .bbtns button[aria-pressed="true"],.autorow .bbtns button[aria-pressed="true"]{background:#fff;color:#111}
+.peekrow,.autorow{flex-wrap:wrap;row-gap:8px} /* ボタンが3つあるので2段目に。見出しを細切れにしない */
+.peekrow>span:first-child,.autorow>span:first-child{flex:1 1 100%}
+.peekrow .bbtns,.autorow .bbtns{flex:1 1 100%;display:flex;gap:6px}
+.peekrow .bbtns button,.autorow .bbtns button{flex:1}
+/* 3D表示（試作）：3Dの絵は席の後ろ、2Dのテーブルは隠す（「ハンド #…」などのお知らせは残す） */
+.v3canvas{position:absolute;left:0;top:0;z-index:0;pointer-events:none}
+#app.v3d .mid .rail{visibility:hidden}
+#app.v3d .mid .rail .say{visibility:visible}
+#app.v3d .opps .obet .stk{display:none} /* チップは3Dで描くので、2Dのチップの絵は出さない */
+/* 3D表示では下の操作エリアを薄くして、テーブルを大きく使う（ボタンを低く、すき間を詰める） */
+#app.oval.v3d[data-screen="game"] .dock{gap:4px;padding-top:2px}
+#app.oval.v3d[data-screen="game"] .abtn{height:52px}
+.v3pot{position:absolute;transform:translate(-50%,-50%);z-index:1;display:flex;align-items:center;gap:5px;background:rgba(0,0,0,.72);color:#fff;border:1.5px solid rgba(255,255,255,.35);border-radius:999px;padding:2px 10px 2px 3px;pointer-events:none;white-space:nowrap} /* 3D表示の POT：場のカードを大きくするため小さい札に */
+.v3pot .ptag{background:#e0262d;color:#fff;border-radius:999px;padding:1px 7px;font-size:.62rem;font-weight:900;letter-spacing:.06em}
+.v3pot b{font-family:var(--f-num);font-weight:400;font-size:.95rem;line-height:1}
 /* ゲーム中の「送信中…」（画面の真ん中に小さく。下の操作はふさがない） */
 .sending{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:9000;display:flex;align-items:center;gap:10px;padding:12px 20px;border-radius:999px;background:rgba(6,5,4,.9);border:2px solid #000;box-shadow:0 6px 20px rgba(0,0,0,.6);color:#f2f4f7;font-family:var(--f-body,system-ui),system-ui,sans-serif;font-weight:700;font-size:.95rem;white-space:nowrap;pointer-events:none;animation:loaderIn .2s;transition:opacity .25s}
 .sending.out{opacity:0}
@@ -1085,7 +1096,8 @@ html[data-scr="home"] #bgx{background:radial-gradient(90% 60% at 50% 25%,rgba(47
 @keyframes curPulse{50%{box-shadow:0 4px 0 #07090c,0 0 0 5px rgba(255,210,63,.18),0 0 30px rgba(255,210,63,.9)}}
 
 /* 下の操作エリア：パネルに載せる */
-#app.oval[data-screen="game"] .dock{background:linear-gradient(180deg,rgba(20,25,35,0),rgba(20,25,35,.92) 22%,#121620)!important}
+#app.oval:not(.v3over)[data-screen="game"] .dock{background:linear-gradient(180deg,rgba(20,25,35,0),rgba(20,25,35,.92) 22%,#121620)!important}
+#app.oval.v3over[data-screen="game"] .dock{position:absolute;left:0;right:0;bottom:0;background:linear-gradient(180deg,rgba(8,11,16,0),rgba(8,11,16,.5) 26%,rgba(8,11,16,.72))} /* 3D・縦向き：ボタンの帯は半分すけさせてテーブルの上に重ねる */
 .dock.myturn::before{height:2px!important;}
 
 /* 操作ボタン：つやのある立体ボタン */
@@ -1399,7 +1411,7 @@ html body #app .home .wide-btn{height:54px!important;background:linear-gradient(
 /* 王冠：名前の前に小さく */
 .otx b .ocrown.in{display:inline-block;vertical-align:-1px;width:1.15em!important;height:1.15em!important;margin-right:2px;}
 /* 下の操作欄：ボタンが増えても上の席にかぶらないよう、必要なだけ高くする（テーブルはその分だけ小さくなる） */
-#app.oval[data-screen="game"] .dock{min-height:128px}
+#app.oval:not(.v3d)[data-screen="game"] .dock{min-height:128px}
 /* 左端の席のディーラーボタンが画面からはみ出さないように */
 .oseat:not(.hero) .odealer{left:-4px!important}
 /* 自分の席の記号は、名札の右端に半分はみ出す形で縦の真ん中に（手札が大きい横向きでも重ならない） */
@@ -1772,7 +1784,9 @@ async function decryptPeek(S){
 }
 /* 見せてもらえた手札を、表示用の peek として席に付ける（自分の席と、もう見えている手札は除く） */
 function withPeek(V){
-  const pk=APP.role==='player'&&APP.peek;
+  let pk=APP.role==='player'&&APP.peek;
+  // ホストがトーナメントで脱落したとき：ホストは全員の手札を持っているので、暗号にせずそのまま見せる（見てよい人のルールは観戦者と同じ）
+  if(APP.role==='host'&&G&&G.tour){const me=G.players.find(p=>p.pid===APP.pid);if(me&&me.out&&me.place>0)pk=peekPayload()}
   if(!V||!V.players||!pk||pk.h!==V.handNo)return V;
   return{...V,players:V.players.map(p=>pk.c[p.pid]&&!p.show&&p.pid!==APP.pid?{...p,peek:pk.c[p.pid]}:p)};
 }
@@ -1870,7 +1884,7 @@ function onPeersPlayer(peers){
   render();
 }
 function onPeersHost(peers){
-  const now=new Set();const acts={};const rebuys={};const shows={};let watchers=0;const watchKeys={};
+  const now=new Set();const acts={};const rebuys={};const shows={};const nexts={};let watchers=0;const watchKeys={};
   peers.forEach(p=>{
     if(p.sameTab)return;
     const pr=presenceOf(p);if(!pr||pr.host||pr.pid===APP.pid||!validPk(pr.pk))return;
@@ -1881,6 +1895,7 @@ function onPeersHost(peers){
     if(pr.act)acts[pr.pid]=pr.act;
     if(typeof pr.rebuy==='number')rebuys[pr.pid]=pr.rebuy;
     if(typeof pr.show==='number')shows[pr.pid]=pr.show;
+    if(typeof pr.next==='number')nexts[pr.pid]=pr.next;
   });
   APP.present=now;APP.watchers=watchers;APP.watchKeys=watchKeys;
   if(!G){publish();render();return}
@@ -1904,6 +1919,8 @@ function onPeersHost(peers){
     if(p.kind==='remote'&&req>(p.lastRebuy||0)&&canRebuyG(p)){p.lastRebuy=req;p.chips=G.cfg.chips;p.rebuys++;p.kicked=false;p.lastAction=`リバイ +${fmt(G.cfg.chips)}`;log(`${p.name} がリバイしました（${p.rebuys}回目）`,'sys');announce(`${p.name} がリバイ`)}
   });
   G.players.forEach(p=>{if(p.kind==='remote'&&shows[p.pid]===G.handNo)showHand(p)});
+  // 席にいる参加者（トーナメントで脱落した人は除く）が、このハンドの終わりに「次のハンドへ」を押した
+  if(nextOk()&&G.players.some(p=>p.kind==='remote'&&nexts[p.pid]===G.handNo&&!(G.tour&&p.out))){newHand();return}
   const cp=G.players[G.cur];
   if(G.phase==='play'&&cp&&cp.kind==='remote'){
     const a=acts[cp.pid];
@@ -1914,7 +1931,7 @@ function onPeersHost(peers){
 
 /* ---------- local setup ---------- */
 let setupRows=[{name:'あなた',kind:'local'},{name:'ミナト',kind:'cpu'},{name:'サクラ',kind:'cpu'},{name:'ケンジ',kind:'cpu'},{name:'ユイ',kind:'cpu'},{name:'ソウタ',kind:'cpu'}];
-let setupCfg={chips:1000,sb:10,bb:20,every:10,rebuy:true,mode:'ring',speed:'normal',lvMin:5,seat:'random',hideStyle:false,peek:'off'}; // peek：観戦者（とトーナメントで脱落した人）に手札を見せるか。off／after＝ハンドが終わってから／live＝リアルタイム // hideStyle：CPUのタイプをゲーム中は隠す（結果画面で答え合わせ） // mode: ring＝リングゲーム／tour＝トーナメント。seat: random＝開始時に席をシャッフル／order＝参加した順
+let setupCfg={chips:1000,sb:10,bb:20,every:10,rebuy:true,mode:'ring',speed:'normal',lvMin:5,seat:'random',hideStyle:false,peek:'off',auto:5}; // auto：ハンドが終わってから次のハンドを自動で配るまでの秒数（0＝自動にしない。オンラインのホストだけ） // peek：観戦者（とトーナメントで脱落した人）に手札を見せるか。off／after＝ハンドが終わってから／live＝リアルタイム // hideStyle：CPUのタイプをゲーム中は隠す（結果画面で答え合わせ） // mode: ring＝リングゲーム／tour＝トーナメント。seat: random＝開始時に席をシャッフル／order＝参加した順
 let rulesOpen=false;
 function readCfg(){
   const num=(id,d)=>{const el=$(id);const v=el?parseInt(el.value,10):NaN;return Number.isFinite(v)&&v>0?v:d};
@@ -2618,7 +2635,7 @@ function placeBlinds(){
 }
 
 function newHand(){
-  clearTimeout(G.timer);
+  clearTimeout(G.timer);G.autoAt=null;
   G.pending.splice(0).forEach(q=>{
     if(G.tour&&G.handNo>0){log(`${q.name} は参加できません（トーナメントは途中参加なし。観戦はできます）`,'sys');return}
     // 同じ名前の席があるうちは新しい席を作らない（急に閉じた場合、前の接続が切れたと分かるまで時間がかかるため）。切れたらその席に戻る
@@ -2881,6 +2898,15 @@ function winByFold(w){
   finishHand();
 }
 
+/* 次のハンドへ進めてよいか（ハンドが終わっていて、2人以上残っていて、決着していない） */
+function nextOk(){return!!G&&G.phase==='done'&&!G.ended&&G.players.filter(p=>p.chips>0&&!p.kicked).length>=2}
+const autoSec=c=>c&&c.auto!=null?c.auto:5;
+/* 自動で配るまでの残り秒数（表示用。ホストは自分の時計、参加者は受け取った時刻＋残り） */
+function autoLeftS(V){
+  if(!V||V.autoLeft==null)return 0;
+  const ms=APP.role==='host'&&G&&G.autoAt?G.autoAt-Date.now():(V._recv||Date.now())-(V._age||0)+V.autoLeft-Date.now();
+  return Math.max(0,Math.ceil(ms/1000));
+}
 function finishHand(){
   const ws=G.players.filter(p=>p.won>0);
   noteHand(ws);
@@ -3391,7 +3417,7 @@ function viewFromG(){
     board:G.board.map(key),cur:G.cur,turnId:G.turnId,currentBet:G.currentBet,minRaise:G.minRaise,phase:G.phase==='cover'?'play':G.phase,
     showdown:G.showdown,tabled:G.tabled,ro:G.ro?{st:G.ro.st,hold:G.ro.hold,next:G.ro.next,k:G.ro.k,pots:G.ro.pots,rev:G.ro.rev,eqH:G.ro.eqH}:null,lastAggr:G.lastAggr,winCards:[...G.winCards],say:G.say,sayN:G.sayN,log:G.log.slice(-60),pending:G.pending.map(q=>q.name),rebuy:!!G.cfg.rebuy,rebuyChips:G.cfg.chips,
     pots:G.phase==='play'&&G.handNo>0?computePots().map(p=>({amount:p.amount,n:p.eligible.length})):[],potResults:G.potResults||[],watchers:APP.role==='host'?APP.watchers||0:0,lastHand:G.lastHand||null,ended:!!G.ended,tally:{max:(G.tally||{}).max||null,best:(G.tally||{}).best||null,st:G.aiS||{}},
-    ps:psView(),nextPeek:G.nextPeek||null,
+    ps:psView(),nextPeek:G.nextPeek||null,autoLeft:G.autoAt?Math.max(0,G.autoAt-Date.now()):null,
     players:G.players.map(p=>({sk:statKey(p),style:p.style||'',pid:p.pid,name:p.name,kind:p.kind==='cpu'?'cpu':'human',chips:p.chips,bet:p.bet,total:p.total,folded:p.folded,allin:p.allin,acted:p.acted,actedBet:p.actedBet,
       out:p.out,kicked:p.kicked,waitBB:p.waitBB,missedBB:p.missedBB,shown:p.shown,mucked:p.mucked,lastAction:p.lastAction,won:p.won,bestName:p.best&&(p.shown||G.tabled)?p.best.name:'',rebuys:p.rebuys,lastRebuy:p.lastRebuy,...eqOf(p),ante:p.ante||0,start:p.start||0,place:p.place||0,bustHand:p.bustHand||0,bustLv:p.bustLv||0,
       show:p.hand.length&&!p.out&&(p.shown||(!p.folded&&(G.tabled||spect)))?p.hand.map(key):(spect&&p.hand.length?p.hand.map(key):null)}))};
@@ -3601,6 +3627,15 @@ function showButtonsHTML(V,i){
   const js=i>=0?[i]:(APP.role==='local'?localHumans().map(p=>p.id):[]);
   return js.filter(can).map(j=>`<button class="abtn quiet showbtn" data-show="${j}">${js.length>1||i<0?esc(V.players[j].name)+' の':''}手札を見せる</button>`).join('');
 }
+/* ハンドが終わったときの「次のハンドへ」。自動で配るときは残り秒数を出す（数字は #autocd を0.25秒ごとに書きかえる） */
+function nextBtnHTML(V,i){
+  const n=autoLeftS(V),cd=V.autoLeft!=null?`<span class="autocd">（<span id="autocd">${n}</span>）</span>`:'';
+  if(APP.role!=='player')return`<button class="abtn wide" id="next">次のハンドへ${cd}</button>`;
+  const me=i>=0?V.players[i]:null;
+  if(!me||(V.tour&&me.out))return`<div class="status" style="grid-column:1/-1">${V.autoLeft!=null?`<span id="autocd">${n}</span>秒後に次のハンド`:'ホストが次のハンドを配るのを待っています'}</div>`;
+  if(APP.nextSent===V.handNo)return'<div class="status" style="grid-column:1/-1">次のハンドを頼みました…</div>';
+  return`<button class="abtn wide" id="next">次のハンドへ${cd}</button>`;
+}
 function dockHTML(V,i){
   const showBtns=showButtonsHTML(V,i);
   const host=APP.role==='host',player=APP.role==='player';
@@ -3621,7 +3656,7 @@ function dockHTML(V,i){
   if(V.phase==='done'){
     const prs=V.potResults&&V.potResults.length?V.potResults:V.players.filter(p=>p.won>0).map(w=>({label:'ポット',amount:w.won,winners:[w.name],hand:w.bestName}));
     return`${isOval(V)?'':sdHandsHTML(V,i)}<div class="results">${prs.map(r=>`<div class="w"><span class="plabel">${esc(r.label)} ${fmt(r.amount)}</span> → <b>${r.winners.map(esc).join('・')}</b>${r.split?'（分配）':''} <span class="rh">· ${r.fold?'全員フォールド':esc(r.hand||'')}</span></div>`).join('')}</div>
-      <div class="actions">${rbs}${showBtns}${player?'<div class="status" style="grid-column:1/-1">ホストが次のハンドを配るのを待っています</div>':'<button class="abtn wide" id="next">次のハンドへ</button>'}</div>`;
+      <div class="actions">${rbs}${showBtns}${nextBtnHTML(V,i)}</div>`;
   }
   const p=V.cur>=0?V.players[V.cur]:null;
   const mine=isMyTurn(V,i);
@@ -3683,6 +3718,7 @@ function prefsRowsHTML(){
       <button class="plain setrow" id="vdetail" role="switch" aria-checked="${VOICE.detail}" ${SS?'':'disabled'}><span>名前・金額も読む<small>端末の声で読みます</small></span><b class="${SS&&VOICE.detail?'on':'off'}">${!SS?'この端末は非対応':VOICE.detail?'オン':'オフ'}</b></button>`:''}
       <button class="plain setrow" id="cutin" role="switch" aria-checked="${CUTIN.on}"><span>カットイン<small>強いハンドが配られたとき（自分の画面だけ）</small></span><b class="${CUTIN.on?'on':'off'}">${CUTIN.on?'オン':'オフ'}</b></button>
       <button class="plain setrow" id="vib" role="switch" aria-checked="${VIB.on}" ${navigator.vibrate?'':'disabled'}><span>振動</span><b class="${navigator.vibrate&&VIB.on?'on':'off'}">${navigator.vibrate?(VIB.on?'オン':'オフ'):'この端末は非対応'}</b></button>
+      <button class="plain setrow" id="v3d" role="switch" aria-checked="${V3.on}"><span>3D表示（試作）<small>${V3.fail?esc(V3.fail):'テーブル・カード・チップを立体で（この端末だけ。オンにすると部品を読み込みます）'}</small></span><b class="${V3.on&&!V3.fail?'on':'off'}">${V3.on?(V3.fail?'失敗':window.THREE?'オン':'読み込み中'):'オフ'}</b></button>
       <button class="plain setrow" id="wake" role="switch" aria-checked="${WAKE.on}" ${navigator.wakeLock?'':'disabled'}><span>画面を消さない</span><b class="${navigator.wakeLock&&WAKE.on?'on':'off'}">${navigator.wakeLock?(WAKE.on?'オン':'オフ'):'この端末は非対応'}</b></button>`;
 }
 function prefsInfoHTML(){
@@ -3775,6 +3811,7 @@ function sheetHTML(V,i){
       ${prefsRowsHTML()}
       ${V.tour?`<div class="plain setrow blinds"><span>トーナメント<small>レベル${V.tour.lv+1}　${fmt(V.sb)}/${fmt(V.bb)}${V.tour.ante?`・アンティ ${fmt(V.tour.ante)}`:''}<br>次：${fmt(V.tour.next.sb)}/${fmt(V.tour.next.bb)}${V.tour.next.ante?`・アンティ ${fmt(V.tour.next.ante)}`:''}（${TOUR_SPEED[V.tour.speed]||''}・${V.tour.lvMin}分ごと）</small></span>${APP.role!=='player'&&G&&G.tour&&V.status!=='over'?`<span class="bbtns"><button id="tpause">${V.tour.paused?'再開':'一時停止'}</button></span>`:''}</div>`:''}
       ${APP.role!=='local'&&V.status!=='over'?`<div class="plain setrow blinds peekrow"><span>観戦者に手札を見せる<small>${V.nextPeek?`次のハンドから：${PEEK_TXT[V.nextPeek]}`:`いま：${PEEK_TXT[peekMode(V)]}`}</small></span>${APP.role==='host'?`<span class="bbtns">${Object.entries(PEEK_TXT).map(([k,t])=>`<button data-peek="${k}" aria-pressed="${(V.nextPeek||peekMode(V))===k}">${k==='off'?'見せない':k==='after'?'ハンド後':'リアルタイム'}</button>`).join('')}</span>`:''}</div>`:''}
+      ${APP.role!=='local'&&V.status!=='over'?`<div class="plain setrow blinds autorow"><span>次のハンドを自動で配る<small>いま：${autoSec(V.settings||(G&&G.cfg))?autoSec(V.settings||(G&&G.cfg))+'秒後':'オフ'}</small></span>${APP.role==='host'?`<span class="bbtns">${[0,3,5,8].map(k=>`<button data-auto="${k}" aria-pressed="${autoSec(G.cfg)===k}">${k?k+'秒':'オフ'}</button>`).join('')}</span>`:''}</div>`:''}
       ${APP.role!=='player'&&G&&!G.tour&&V.status!=='over'?`<div class="plain setrow blinds"><span>ブラインド<small>${G.nextBlinds?`次のハンドから ${fmt(G.nextBlinds.sb)}/${fmt(G.nextBlinds.bb)}`:`いま ${fmt(G.sb)}/${fmt(G.bb)}`}</small></span><span class="bbtns"><button data-bl="0.5" ${(G.nextBlinds||G).sb<=1?'disabled':''}>半分</button><button data-bl="2">2倍</button></span></div>`:''}
       ${APP.role!=='local'?`<h3>合言葉</h3><div style="text-align:center;font-weight:700;-webkit-user-select:text;user-select:text">${esc(APP.pass)}</div>`:''}
       ${APP.role!=='local'?'<button class="plain" id="invite">招待リンクを送る</button>':''}
@@ -3997,6 +4034,16 @@ function tourClockTxt(V){
 setInterval(()=>{const el=document.getElementById('tclock'),V=APP.tourV;if(!el||!V||!V.tour)return;
   const tx=tourClockTxt(V);if(el.textContent!==tx)el.textContent=tx;
   el.classList.toggle('paused',!!V.tour.paused);el.classList.toggle('soon',!V.tour.paused&&/^0:|次/.test(tx))},500);
+/* 次のハンドを自動で配る（オンラインのホストだけ）。ハンドが終わったら G.autoAt に配る時刻を決め、その時刻になったら配る。
+   トーナメントの一時停止中・決着したとき・オフのときは決めない（決めてあれば消す） */
+setInterval(()=>{
+  if(APP.role!=='host'||!G||APP.screen!=='game')return;
+  const sec=autoSec(G.cfg),ok=sec>0&&nextOk()&&!(G.tour&&G.tour.paused);
+  if(!ok){if(G.autoAt){G.autoAt=null;changed()}return}
+  if(!G.autoAt){G.autoAt=Date.now()+sec*1000;changed();return}
+  if(Date.now()>=G.autoAt)newHand();
+},250);
+setInterval(()=>{const el=document.getElementById('autocd');if(!el)return;const tx=String(autoLeftS(curView()));if(el.textContent!==tx)el.textContent=tx},250);
 const pctTxt=x=>x<=0?'0%':x<.005?'1%未満':x>.995&&x<1?'99%':Math.round(x*100)+'%';
 /* 勝率の数字とバー。金色＝単独で勝つ確率、しま模様＝引き分けの確率。いちばん勝率が高い人は緑 */
 function eqBarHTML(V,p){
@@ -4131,8 +4178,366 @@ function fixBets(){
     done.push(b.getBoundingClientRect());
   });
 }
+/* ---------- 3D表示（試作） ----------
+   設定「3D表示（試作）」をオンにした端末だけ、テーブル・場のカード・チップを three.js の3Dで描く（自分の画面だけ。通信には何も足さない）。
+   カメラは自分の席の少し後ろ・上に固定。名札・POT・賭けた額・自分の手札・ボタンは今までの2Dをそのまま上に重ねる。
+   3Dの部品（three.js 約600KB）はオンにしたときだけ読み込む。読めない・WebGL が使えない端末は今までの2Dのまま。
+   9人卓のスマホ縦向きでも席が画面の端で切れたり重なったりしないよう、カメラの高さと画角を候補から自動で選ぶ（v3Fit） */
+const V3={ex:4.2,ez:2.45,tbl:null,on:store.get('holdem-3d')==='1',loading:null,fail:'',r:null,scene:null,cam:null,cv:null,o:null,prev:null,anims:[],raf:0,tex:{},fit:''};
+const THREE_URL='https://unpkg.com/three@0.128.0/build/three.min.js';
+const V3_RX=4.2,V3_RZ=2.45; // テーブル（布）の横・奥行きの半径（3Dの世界の長さ）
+function v3Load(){
+  if(window.THREE)return Promise.resolve(window.THREE);
+  if(V3.loading)return V3.loading;
+  V3.loading=new Promise((res,rej)=>{const s=document.createElement('script');s.src=THREE_URL;s.onload=()=>window.THREE?res(window.THREE):rej(new Error('no three'));s.onerror=()=>rej(new Error('load'));document.head.appendChild(s)})
+    .catch(e=>{V3.fail='3Dの部品を読み込めませんでした。通信を確認して、もう一度オンにしてください';V3.loading=null;throw e});
+  return V3.loading;
+}
+const v3Active=()=>V3.on&&!!window.THREE&&!V3.fail;
+function v3Toggle(){
+  V3.on=!V3.on;store.set('holdem-3d',V3.on?'1':'0');V3.fail='';
+  if(V3.on)v3Load().then(()=>render()).catch(()=>render());else v3Off();
+  render();
+}
+function v3Off(){
+  cancelAnimationFrame(V3.raf);V3.anims=[];V3.prev=null;
+  if(V3.cv&&V3.cv.parentNode)V3.cv.remove();
+  $('#app').classList.remove('v3d','v3over');
+}
+/* --- 絵（テクスチャ） --- */
+function v3CardTex(k){
+  if(V3.tex[k])return V3.tex[k];
+  const c=document.createElement('canvas');c.width=256;c.height=360;const x=c.getContext('2d');
+  if(k==='back'){
+    x.fillStyle='#fff';x.fillRect(0,0,256,360);x.fillStyle='#c4161d';x.fillRect(14,14,228,332);
+    x.strokeStyle='rgba(255,255,255,.35)';x.lineWidth=5;for(let i=-360;i<360;i+=26){x.beginPath();x.moveTo(14+i,14);x.lineTo(14+i+332,346);x.stroke();x.beginPath();x.moveTo(14+i+332,14);x.lineTo(14+i,346);x.stroke()}
+    x.strokeStyle='#fff';x.lineWidth=11;x.beginPath();x.arc(128,180,52,0,Math.PI*2);x.stroke();
+  }else{
+    // 場のカードは小さく映るので、数字を大きく太く、マークも大きく（2Dのカードと同じ4色）
+    const o=dec(k),col={s:'#15171a',h:'#d0312d',d:'#1f6fd6',c:'#2e8b3d'}[o.s];
+    x.fillStyle='#fbfaf6';x.fillRect(0,0,256,360);x.strokeStyle='#111';x.lineWidth=6;x.strokeRect(3,3,250,354);
+    x.fillStyle=col;x.textBaseline='top';x.textAlign='left';
+    const rk=RL(o.r);x.font=`900 ${rk.length>1?118:140}px "Arial Black","Helvetica Neue",Arial,sans-serif`;x.fillText(rk,16,10);
+    x.font='bold 96px sans-serif';x.fillText(SUIT[o.s],22,150);
+    x.font='bold 150px sans-serif';x.textAlign='right';x.textBaseline='bottom';x.fillText(SUIT[o.s],244,356);
+  }
+  const t=new THREE.CanvasTexture(c);t.anisotropy=V3.r?V3.r.capabilities.getMaxAnisotropy():4;t.minFilter=THREE.LinearMipmapLinearFilter;return V3.tex[k]=t;
+}
+function v3FeltTex(){
+  const c=document.createElement('canvas');c.width=1024;c.height=600;const x=c.getContext('2d');
+  const g=x.createRadialGradient(512,300,40,512,300,560);g.addColorStop(0,'#2fa874');g.addColorStop(.45,'#1e8257');g.addColorStop(.85,'#135c3c');g.addColorStop(1,'#0c4029');
+  x.fillStyle=g;x.fillRect(0,0,1024,600);
+  for(let i=0;i<9000;i++){x.fillStyle=`rgba(0,0,0,${Math.random()*.06})`;x.fillRect(Math.random()*1024,Math.random()*600,2,2)} // 布の目
+  x.strokeStyle='rgba(255,255,255,.12)';x.lineWidth=4;x.beginPath();x.ellipse(512,300,420,230,0,0,Math.PI*2);x.stroke();
+  const t=new THREE.CanvasTexture(c);t.anisotropy=4;return t;
+}
+/* --- 舞台を作る（1回だけ） --- */
+function v3Build(){
+  const T=THREE;
+  let r;try{r=new T.WebGLRenderer({antialias:true,alpha:true})}catch(e){V3.fail='この端末は3D表示に対応していません';return false}
+  r.setPixelRatio(Math.min(2,devicePixelRatio||1));r.setClearColor(0x000000,0);r.shadowMap.enabled=true;r.shadowMap.type=T.PCFSoftShadowMap;
+  const cv=r.domElement;cv.className='v3canvas';
+  const sc=new T.Scene(),cam=new T.PerspectiveCamera(50,1,.1,100);
+  sc.add(new T.AmbientLight(0xffffff,.5));
+  const sp=new T.SpotLight(0xfff4e0,1.15,40,.75,.55);sp.position.set(0,11,1.5);sp.castShadow=true;sp.shadow.mapSize.set(1024,1024);sc.add(sp);
+  const ell=(rx,rz,hole)=>{const s=new T.Shape();s.absellipse(0,0,rx,rz,0,Math.PI*2);if(hole){const h=new T.Path();h.absellipse(0,0,hole[0],hole[1],0,Math.PI*2,true);s.holes.push(h)}return s};
+  const tbl=new T.Group();sc.add(tbl);V3.tbl=tbl; // テーブル本体（縦長の画面では90度回す）
+  const ext=(shape,depth,mat,y,bevel)=>{const g=new T.ExtrudeGeometry(shape,{depth,bevelEnabled:!!bevel,bevelSize:bevel||0,bevelThickness:bevel||0,bevelSegments:4,curveSegments:96});g.rotateX(-Math.PI/2);const m=new T.Mesh(g,mat);m.position.y=y;m.receiveShadow=true;m.castShadow=true;tbl.add(m);return m};
+  ext(ell(V3_RX+.75,V3_RZ+.75),.32,new T.MeshStandardMaterial({color:0x17171a,roughness:.6}),-.38,.08); // 台の側面
+  ext(ell(V3_RX+.62,V3_RZ+.62,[V3_RX+.04,V3_RZ+.04]),.16,new T.MeshPhysicalMaterial({color:0x1d1d22,roughness:.32,metalness:.1,clearcoat:1,clearcoatRoughness:.18}),0,.1); // 黒いふち（2Dと同じ、つやのある黒）
+  // ふちの縫い目（2Dの白い点線）
+  {const c=new T.EllipseCurve(0,0,V3_RX+.33,V3_RZ+.33,0,Math.PI*2),pts=c.getPoints(400).map(p=>new T.Vector3(p.x,.275,p.y));
+   const ln=new T.Line(new T.BufferGeometry().setFromPoints(pts),new T.LineDashedMaterial({color:0xffffff,dashSize:.09,gapSize:.07,transparent:true,opacity:.35}));ln.computeLineDistances();tbl.add(ln)}
+  // ふちと布の境目：布の側から 白・赤・黒 の3本の線（2Dと同じ）
+  ext(ell(V3_RX-.19,V3_RZ-.19,[V3_RX-.25,V3_RZ-.25]),.05,new T.MeshStandardMaterial({color:0xffffff,roughness:.5}),.02); // 白い線
+  ext(ell(V3_RX-.11,V3_RZ-.11,[V3_RX-.19,V3_RZ-.19]),.05,new T.MeshStandardMaterial({color:0xe0262d,roughness:.4}),.02); // 赤い線
+  ext(ell(V3_RX-.02,V3_RZ-.02,[V3_RX-.11,V3_RZ-.11]),.05,new T.MeshStandardMaterial({color:0x000000,roughness:.5}),.02); // 黒い線
+  const fs=ell(V3_RX,V3_RZ),fg=new T.ShapeGeometry(fs,96);fg.rotateX(-Math.PI/2);
+  const pos=fg.attributes.position,uv=fg.attributes.uv;for(let i=0;i<pos.count;i++)uv.setXY(i,(pos.getX(i)+V3_RX)/(2*V3_RX),1-(pos.getZ(i)+V3_RZ)/(2*V3_RZ));
+  const felt=new T.Mesh(fg,new T.MeshStandardMaterial({map:v3FeltTex(),roughness:.95}));felt.position.y=.03;felt.receiveShadow=true;tbl.add(felt);
+  // 場のカードの枠（うすい四角）
+  const slotM=new T.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.09});
+  const slots=[];for(let k=0;k<5;k++){const m=new T.Mesh(new T.PlaneGeometry(.8,1.1),slotM);m.rotation.x=-Math.PI/2;m.position.set(v3BoardX(k),.04,V3_BZ);sc.add(m);slots.push(m)}
+  const cardG=new T.BoxGeometry(.76,.02,1.06),edgeM=new T.MeshStandardMaterial({color:0xdcd8ce,roughness:.7});
+  const board=[];for(let k=0;k<5;k++){const m=new T.Mesh(cardG,[edgeM,edgeM,new T.MeshBasicMaterial({map:v3CardTex('back')}),new T.MeshBasicMaterial({map:v3CardTex('back')}),edgeM,edgeM]);m.castShadow=true;m.visible=false;sc.add(m);board.push(m)}
+  const logo=new T.Mesh(new T.PlaneGeometry(1,253/900),new T.MeshBasicMaterial({transparent:true,opacity:.13,depthWrite:false}));logo.rotation.x=-Math.PI/2;logo.visible=false;sc.add(logo);
+  {const m=/url\((['"]?)(.*?)\1\)/.exec(getComputedStyle(document.documentElement).getPropertyValue('--a-logo'));
+   if(m){const im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=900;c.height=253;const x=c.getContext('2d');x.filter='grayscale(1) brightness(2)';x.drawImage(im,0,0,900,253);logo.material.map=new T.CanvasTexture(c);logo.material.needsUpdate=true;logo.visible=true;if(V3.r)V3.r.render(V3.scene,V3.cam)};im.src=m[2]}}
+  V3.r=r;V3.cv=cv;V3.scene=sc;V3.cam=cam;V3.o={logo,board,slots,stacks:new Map(),pot:new T.Group(),chipG:new T.CylinderGeometry(.12,.12,.04,32),chipM:{}};
+  sc.add(V3.o.pot);
+  return true;
+}
+const V3_BZ=.25; // 場のカードの奥行き位置
+const v3BoardX=k=>(k-2)*(V3.bsp||.86);
+/* 場のカードの大きさと起こす角度（並べるたびに決める）。テーブルの幅に入る一番大きいサイズにし、
+   寝かせたままだと斜めから見て縦につぶれるので、カメラの見下ろす角度が浅いほど起こす（最大40度） */
+function v3CardPose(){
+  const cw=Math.min(1.05,(2*V3.ex-.55)/5.35)*(V3.bcs||1);V3.bsc=cw/.76;V3.bsp=cw*1.08;
+  const c=V3.cam.position,e=Math.atan2(c.y,Math.hypot(c.z-V3_BZ,c.x));
+  V3.btilt=Math.max(0,Math.min(40*Math.PI/180,70*Math.PI/180-e));
+  V3.o.slots.forEach((m,k)=>{m.position.set(v3BoardX(k),.04,V3_BZ);m.scale.setScalar(V3.bsc)});
+  const lw=V3.bsp*5*.46;V3.o.logo.scale.set(lw,lw,1);V3.o.logo.position.set(0,.036,V3_BZ+Math.min(2.4,V3.ez*.5));
+}
+const V3_CHIP={red:0xd92b2b,green:0x2e8b3d,blue:0x1f6fd1,purple:0x7a3fc2,black:0x26262a};
+/* チップの絵：上の面（ふちに白い縞6つ・内側の白い点線の輪・真ん中は少し明るい丸）と、横の面（白い縞6つ） */
+function v3ChipMat(c){
+  const M=V3.o.chipM;if(M[c])return M[c];
+  const col='#'+V3_CHIP[c].toString(16).padStart(6,'0'),light=c==='black'?'#4a4a52':'rgba(255,255,255,.18)';
+  const top=document.createElement('canvas');top.width=top.height=128;const x=top.getContext('2d');
+  x.fillStyle=col;x.beginPath();x.arc(64,64,64,0,Math.PI*2);x.fill();
+  x.fillStyle='#fff';for(let i=0;i<6;i++){x.save();x.translate(64,64);x.rotate(i*Math.PI/3);x.fillRect(-9,-64,18,15);x.restore()} // ふちの白い縞
+  x.strokeStyle='rgba(255,255,255,.85)';x.lineWidth=3;x.setLineDash([7,5]);x.beginPath();x.arc(64,64,40,0,Math.PI*2);x.stroke();x.setLineDash([]); // 内側の点線の輪
+  x.fillStyle=light;x.beginPath();x.arc(64,64,31,0,Math.PI*2);x.fill(); // 真ん中の印
+  const side=document.createElement('canvas');side.width=256;side.height=16;const y=side.getContext('2d');
+  y.fillStyle=col;y.fillRect(0,0,256,16);y.fillStyle='#fff';for(let i=0;i<6;i++)y.fillRect(i*256/6+10,0,18,16); // 横の白い縞
+  y.fillStyle='rgba(0,0,0,.35)';y.fillRect(0,0,256,1.5);y.fillRect(0,14.5,256,1.5); // 重ねたとき1枚ずつ分かるよう、上下のふちを少し暗く
+  const tt=new THREE.CanvasTexture(top),st=new THREE.CanvasTexture(side);
+  const mat=t=>new THREE.MeshStandardMaterial({map:t,roughness:.5,metalness:.05});
+  return M[c]=[mat(st),mat(tt),mat(tt)]; // 円柱の面の順：横・上・下
+}
+/* 額をチップに分ける（大きい額のチップから。2Dのチップと同じ色：1000黒・500紫・100青・25緑・5赤）。
+   色ごとに1つの山（多いときは同じ色の山を2つまで）、1つの山は8枚まで。山は横に並べる */
+const V3_DEN=[[1000,'black'],[500,'purple'],[100,'blue'],[25,'green'],[5,'red']];
+function v3Stack(amount){
+  const g=new THREE.Group(),piles=[];let rest=Math.max(0,Math.round(amount));
+  for(const [v,c] of V3_DEN){let n=Math.floor(rest/v);rest-=n*v;if(c==='red'&&rest>0){n++;rest=0}while(n>0&&piles.length<5){const k=Math.min(8,n);piles.push([c,k]);n-=k}}
+  if(!piles.length)piles.push(['red',1]);
+  const np=piles.length;
+  piles.forEach(([c,k],i)=>{
+    const px=(i-(np-1)/2)*.25,pz=(i%2)*.05; // 山を横に並べる（少しずらして自然に）
+    for(let j=0;j<k;j++){const m=new THREE.Mesh(V3.o.chipG,v3ChipMat(c));m.position.set(px+(Math.random()-.5)*.012,.021+j*.041,pz+(Math.random()-.5)*.012);m.rotation.y=Math.random()*6;m.castShadow=true;g.add(m)}
+  });
+  return g;
+}
+/* 席の場所（テーブルのふちの外側）。自分は手前の真ん中、ほかの人は自分の左から時計回りに等間隔 */
+function v3SeatAngles(m,hero){
+  const gap=hero?32:0,a0=90+gap,a1=450-gap;
+  const out=Array.from({length:m},(_,k)=>a0+(a1-a0)*(hero?(k+1)/(m+1):(k+.5)/m));
+  out.a0=a0;out.a1=a1;out.hero=hero;return out;
+}
+const v3At=(deg,k)=>{const t=deg*Math.PI/180;return new THREE.Vector3(Math.cos(t)*(V3.ex+.15)*k,0,Math.sin(t)*(V3.ez+.15)*k)}; // テーブルの中心から deg の向きに、ふちを1とした距離 k の点
+/* カメラ合わせ：高さ・画角・距離の候補を全部試し、
+   ①席が画面からはみ出さない ②席どうしが重ならない ③場のカードに名札がかからない ④POT の札を置ける
+   を満たすもの（bad=0）の中から、場のカードがほどよく大きく（上限あり）、テーブルの手前が自分の手札の近くまで来るものを選ぶ。
+   席は「画面の上で」等間隔に並べる（奥は縮んで見えるので）。場のカードの周りに席を置かない並べ方と、ふつうの並べ方の両方を試す */
+/* カメラ合わせ：テーブルは画面いっぱい（左右・奥ははみ出してよい）に写し、
+   席は2Dと同じく「画面のふちに沿った楕円」の上に、画面の上で等間隔に並べる（テーブルの大きさと切り離す）。
+   席の画面の位置からテーブルの面の上の位置を逆算して、チップを置く場所などに使う。
+   ①席どうしが重ならない ②場のカードに名札がかからない ③POT の札を置ける（bad=0）ものの中から、
+   場のカードがほどよく大きく、テーブルが大きく、手前のふちが画面の下（ボタンの帯の下）まで来るものを選ぶ */
+function v3Fit(W,H,angles,sw,sh,heroTop){
+  const cam=V3.cam;cam.aspect=W/H;V3.sk=1;
+  // 席を並べる画面の上の楕円（2Dの並べ方と同じ形）
+  const top=sh/2+4,bot=heroTop-sh/2-2,cx=W/2,cy=(top+bot)/2,rx=Math.max(0,W/2-sw/2-3),ry=Math.max(0,(bot-top)/2);
+  const spf=v=>v,g=angles.hero?25:0,N=360,path=[]; // 丸い楕円（2Dの角ばった形にすると、左右の席が縦一列に並んで見える）
+  for(let k=0;k<=N;k++){const t=(90+g+(360-2*g)*k/N)*Math.PI/180;path.push([cx+rx*spf(Math.cos(t)),cy+ry*spf(Math.sin(t))])}
+  const m=angles.length,ray=new THREE.Vector3();
+  let best=null;
+  for(const cs of [1,.86,.74,.62,.57,.52,.44])for(const h of [3.4,4.2,5.0,6.0,7.2,8.6,10.2,12,14])for(const f of [40,48,58,70])for(const d of [-2.4,-1,0,1.6,3.2])for(const o of [0,.8,1.6]){
+    // o：カメラが見る点を手前へずらす量（場のカードを席の輪の真ん中あたりへ）。d：マイナスはテーブルの真上寄り（縦長の画面をテーブルで埋めやすい）。cs：場のカードの縮め方（席がかかるときだけ小さくする）
+    const cw=Math.min(1.05,(2*V3.ex-.55)/5.35)*cs,cwz=cw/.76*.53,bw=cw*1.08*2+cw*.5;
+    cam.fov=f;cam.position.set(0,h,V3.ez+3.4+h*.15+d);cam.lookAt(0,0,.15+o);cam.updateProjectionMatrix();cam.updateMatrixWorld();
+    const pr=v=>{const p=v.clone().project(cam);return[(p.x+1)/2*W,(1-p.y)/2*H,p.z]};
+    const near=pr(new THREE.Vector3(0,0,V3.ez+.62)),far=pr(new THREE.Vector3(0,0,-V3.ez-.62));
+    const ee=Math.atan2(h,V3.ez+3.4+h*.15+d-V3_BZ),tt=Math.max(0,Math.min(.698,1.222-ee));
+    const c0=pr(new THREE.Vector3(0,Math.sin(tt)*cwz*2,V3_BZ-Math.cos(tt)*cwz)),c1=pr(new THREE.Vector3(0,0,V3_BZ+Math.cos(tt)*cwz)),cardH=Math.abs(c1[1]-c0[1]); // 場のカード1枚の画面での高さ（起こした分も入れる）
+    const q=[[-bw,V3_BZ-cwz],[bw,V3_BZ-cwz],[-bw,V3_BZ+cwz],[bw,V3_BZ+cwz]].map(([x,z])=>pr(new THREE.Vector3(x,Math.sin(tt)*cwz*2,z)));
+    const L=Math.min(...q.map(v=>v[0])),Rr=Math.max(...q.map(v=>v[0])),T=Math.min(...q.map(v=>v[1]))-cardH*.2,B=Math.max(...q.map(v=>v[1])); // 場のカード5枚の範囲
+    // 席の並び（画面のふちに沿った楕円）の上の端は、テーブルの奥のふちより少し内側（席がテーブルの外に浮かないように）
+    const top2=Math.max(top,far[1]+sh*.15),ry2=Math.max(0,(bot-top2)/2),cy2=(top2+bot)/2;path.length=0;
+    for(let k=0;k<=N;k++){const t=(90+g+(360-2*g)*k/N)*Math.PI/180;path.push([cx+rx*spf(Math.cos(t)),cy2+ry2*spf(Math.sin(t))])}
+    const elev=Math.atan2(h,V3.ez+3.4+h*.15+d-V3_BZ)*180/Math.PI; // カメラの見下ろす角度（小さいほど一人称に近い）
+    const tableW=Math.abs(pr(new THREE.Vector3(V3.ex,0,0))[0]-pr(new THREE.Vector3(-V3.ex,0,0))[0]);
+    const gapPen=Math.max(0,H-near[1])+Math.max(0,far[1]-H*.04)*2; // テーブルの手前のふちが画面の下より上に来ている・奥のふちと画面の上のあいだが空いている
+    const cardTarget=Math.min(90,H*.16);
+    // 画面の点 → テーブルの面（高さ0）の上の点
+    const onTable=([x,y])=>{ray.set(x/W*2-1,1-y/H*2,.5).unproject(cam).sub(cam.position).normalize();if(ray.y>=-.01)return null;return cam.position.clone().addScaledVector(ray,-cam.position.y/ray.y)};
+    for(const band of [true,false]){
+      const len=[0];
+      for(let k=1;k<=N;k++){const [x,y]=path[k],inB=band&&x>L-sw/2&&x<Rr+sw/2&&y>T-sh/2&&y<B+sh/2;len.push(len[k-1]+(inB?0:Math.hypot(x-path[k-1][0],y-path[k-1][1])))}
+      const pts=[],wp=[];let bad=0;
+      for(let i=0;i<m;i++){const want=len[N]*(angles.hero?(i+1)/(m+1):(i+.5)/m);let k=0;while(k<N&&len[k]<want)k++;pts.push(path[k]);const w=onTable(path[k]);if(!w)bad+=10;wp.push(w||new THREE.Vector3(0,0,-V3.ez))}
+      // 席の向き（テーブルの中心から見た角度）と、テーブルのふちに対する距離（1＝ふち）
+      const ang=wp.map(w=>Math.atan2(w.z/(V3.ez+.15),w.x/(V3.ex+.15))*180/Math.PI),sn=wp.map(w=>Math.min(.95,Math.hypot(w.x/(V3.ex+.15),w.z/(V3.ez+.15))));
+      const dist=wp.map(w=>cam.position.distanceTo(w)),dmin=Math.min(...dist,cam.position.distanceTo(new THREE.Vector3(0,0,V3.ez)));
+      const sc=dist.map(x=>Math.max(.72,Math.min(1,dmin/x*1.05)));
+      pts.forEach(([x,y],i)=>{const hw=sw/2*sc[i],hh=sh/2*sc[i];if(x+hw>L&&x-hw<Rr&&y+hh-4>T&&y-hh<B+4)bad+=3});
+      for(let i=0;i<m;i++)for(let j=i+1;j<m;j++){const a=pts[i],b=pts[j];if(Math.abs(a[0]-b[0])<sw*.97*(sc[i]+sc[j])/2&&Math.abs(a[1]-b[1])<sh*.8*(sc[i]+sc[j])/2)bad+=3}
+      // POT の札：場のカードの奥 → 手前 → 左奥 → 右奥 の順に、席にかからない所
+      const pw=42*(sw/104),ph=13*(sw/104);let potPos=null;
+      for(const v of [[0,V3_BZ-1.0],[0,V3_BZ+.95],[-1.2,V3_BZ-1.0],[1.2,V3_BZ-1.0]]){const w=new THREE.Vector3(v[0],.05,v[1]),pp=pr(w);if(!pts.some(([x,y],i)=>Math.abs(x-pp[0])<pw+sw/2*sc[i]&&Math.abs(y-pp[1])<ph+sh/2*sc[i])&&pp[1]+ph<heroTop){potPos=w;break}}
+      if(!potPos){bad+=5;potPos=new THREE.Vector3(0,.05,V3_BZ-1.0)}
+      if(L<6||Rr>W-6)bad+=3; // 場のカードが画面からはみ出す
+      // 席どうしの間隔（狭いところ）が広いほど良い・場のカードが席の輪の真ん中に近いほど良い・場のカードが横に広がりすぎて両わきに席を置けないのはよくない
+      let mg=0;if(m>1){mg=1e9;for(let i=1;i<m;i++)mg=Math.min(mg,Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]))}
+      const spread=Math.min(mg,sw*1.7)*2-Math.abs((T+B)/2-cy2)*.6-Math.max(0,(Rr-L)-(W-sw*1.5))*.5;
+      const score=Math.max(0,elev-(H>W*1.05?26:42))*60-spread+bad*1000+gapPen*.8-Math.min(cardH,cardTarget)*4+Math.max(0,cardH-cardTarget*1.15)*2-Math.min(tableW,W*1.6)*.7+Math.max(0,h-6)*6; // テーブルは画面の幅より少し大きいくらいまで、大きいほど良い
+      if(!best||score<best.score)best={h,f,d,o,score,pts,sc,bad,ang,sn,potPos,band,cs};
+    }
+  }
+  cam.fov=best.f;cam.position.set(0,best.h,V3.ez+3.4+best.h*.15+best.d);cam.lookAt(0,0,.15+best.o);cam.updateProjectionMatrix();cam.updateMatrixWorld();
+  V3.bcs=best.cs;V3.fit=`h${best.h} f${best.f} d${best.d} o${best.o} cs${best.cs} bad${best.bad}${best.band?' 帯あり':''}`;
+  return best;
+}
+function v3Unproject(x,y,W,H){const c=V3.cam,v=new THREE.Vector3(x/W*2-1,1-y/H*2,.5).unproject(c).sub(c.position).normalize();if(v.y>=-.01)return null;return c.position.clone().addScaledVector(v,-c.position.y/v.y)}
+function v3Project(v,W,H){const p=v.clone().project(V3.cam);return[(p.x+1)/2*W,(1-p.y)/2*H]}
+/* 動き（チップがすべる・カードが配られてめくれる） */
+function v3Anim(obj,to,dur,opt={}){
+  const from=obj.position.clone();V3.anims.push({obj,from,to:to.clone(),t0:performance.now(),dur,rot:opt.rot,done:opt.done,arc:opt.arc||0});v3Loop();
+}
+function v3Loop(){
+  cancelAnimationFrame(V3.raf);
+  const step=()=>{
+    const now=performance.now();
+    V3.anims=V3.anims.filter(a=>{
+      const t=Math.min(1,(now-a.t0)/a.dur),e=1-Math.pow(1-t,3);
+      a.obj.position.lerpVectors(a.from,a.to,e);a.obj.position.y+=Math.sin(Math.PI*t)*a.arc;
+      if(a.rot)a.obj.rotation.z=a.rot*(1-e);
+      if(t>=1){if(a.done)a.done();return false}return true;
+    });
+    if(V3.r)V3.r.render(V3.scene,V3.cam);
+    if(V3.anims.length)V3.raf=requestAnimationFrame(step);
+  };
+  V3.raf=requestAnimationFrame(step);
+}
+/* 状態に合わせて、場のカード・賭けたチップ・ポットを置く */
+function v3Sync(V,seatPos,W,H){
+  const o=V3.o,P=V3.prev||{},bb=V.bb||20,reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const deck=new THREE.Vector3(-V3.ex*.55,.3,-V3.ez*.35);
+  const sameHand=P.hand===V.handNo;
+  // 場のカード：新しく出たカードは、山から飛んできてめくれる
+  o.board.forEach((m,k)=>{
+    const c=V.board[k];
+    if(!c){m.visible=false;return}
+    const key=typeof c==='string'?c:(c.r+c.s);
+    m.material[2].map=v3CardTex(key);m.material[2].needsUpdate=true;
+    const to=new THREE.Vector3(v3BoardX(k),.06+Math.sin(V3.btilt||0)*.53*(V3.bsc||1),V3_BZ);m.scale.setScalar(V3.bsc||1);m.rotation.x=V3.btilt||0;
+    if(!m.visible||!sameHand||(P.board||[])[k]!==key){
+      m.visible=true;
+      if(reduce||!sameHand&&P.hand==null){m.position.copy(to);m.rotation.z=0}
+      else{m.position.copy(deck);m.rotation.z=Math.PI;v3Anim(m,to,520+k%3*60,{rot:Math.PI,arc:.35})}
+    }
+  });
+  // 賭けたチップ：増えた人の分は、席からすべってくる
+  const bets={};
+  V.players.forEach((p,j)=>{if(p.bet>0&&seatPos[j])bets[p.pid]=p.bet});
+  const prevB=P.bets||{};
+  for(const [pid,g] of o.stacks){if(!(pid in bets)){ // 集められた：ポットへ
+    if(sameHand&&!reduce){v3Anim(g,V3.potW.clone(),420,{done:()=>V3.scene.remove(g)})}else V3.scene.remove(g);
+    o.stacks.delete(pid)}}
+  V.players.forEach((p,j)=>{
+    const pid=p.pid;if(!(pid in bets))return;
+    const sp=seatPos[j],spot=sp.spot;
+    let g=o.stacks.get(pid);
+    if(g&&prevB[pid]===bets[pid]&&sameHand){g.position.copy(spot);return}
+    if(g)V3.scene.remove(g);
+    g=v3Stack(bets[pid]);V3.scene.add(g);o.stacks.set(pid,g);
+    if(sameHand&&!reduce&&(prevB[pid]||0)<bets[pid]){g.position.copy(sp.edge);v3Anim(g,spot,380,{arc:.25})}else g.position.copy(spot);
+  });
+  // ポット（真ん中の奥）：賭けを除いた分を3つの山で
+  const potAmt=Math.max(0,(V.phase==='done'?0:potV(V))-Object.values(bets).reduce((s,x)=>s+x,0));
+  if(potAmt!==P.pot||!P.potW||!P.potW.equals(V3.potW)){
+    o.pot.clear();
+    if(potAmt>0){const g=v3Stack(potAmt);g.position.copy(V3.potW);o.pot.add(g)} // ポットは色ごとの低い山を横に並べた1かたまり
+  }
+  // ハンドが終わったら、勝った人の席へチップが流れる
+  if(V.phase==='done'&&sameHand&&P.phase!=='done'&&!reduce&&P.pot>0){
+    const w=V.players.findIndex(p=>p.won>0);
+    if(w>=0&&seatPos[w]){const g=v3Stack(P.pot);g.position.copy(V3.potW);V3.scene.add(g);v3Anim(g,seatPos[w].spot.clone(),650,{arc:.4,done:()=>V3.scene.remove(g)})}
+  }
+  V3.prev={hand:V.handNo,board:V.board.map(c=>typeof c==='string'?c:(c.r+c.s)),bets,pot:potAmt,phase:V.phase,potW:V3.potW.clone()};
+  v3Loop();
+}
+/* 3D表示のときの席の並べ方（layoutOval の代わり）。席は3Dのテーブルのふちの位置に、遠い席ほど少し小さく */
+function layout3D(){
+  const box=$('#opps');if(!box)return false;
+  if(!V3.r&&!v3Build())return false;
+  const V=withPeek(curView());if(!V||!V.players)return false;
+  const app=$('#app');app.classList.add('v3d'); // 先に付ける（下の操作エリアが薄くなり、テーブルに使える高さが変わるため）
+  app.classList.toggle('v3over',innerHeight>innerWidth*1.05); // 縦向きは、ボタンの帯をテーブルの上に重ねる
+  const W=box.clientWidth,H=box.clientHeight;if(!W||!H){app.classList.remove('v3d','v3over');return false}
+  const dk=app.classList.contains('v3over')&&app.querySelector('.dock'),DH=dk?dk.offsetHeight:0; // 重ねたボタンの帯の高さ（自分の手札はその上に置く）
+  if(V3.cv.parentNode!==box)box.prepend(V3.cv);
+  V3.r.setSize(W,H,false);V3.cv.style.width=W+'px';V3.cv.style.height=H+'px';
+  // 縦長の画面ではテーブルを奥へ回し、画面の縦の長さに合わせて奥へ伸ばす（上に空きが出ないように）
+  const tall=H>W*1.05,stretch=tall?Math.max(1,Math.min(1.45,(H/W)/1.5)):1;
+  V3.ex=tall?V3_RZ:V3_RX;V3.ez=tall?V3_RX*stretch:V3_RZ;V3.tbl.rotation.y=tall?Math.PI/2:0;V3.tbl.scale.set(stretch,1,1);
+  const hero=box.querySelector('.oseat.hero'),seats=[...box.querySelectorAll('.oseat:not(.hero)')];
+  const big=Math.min(2.2,Math.max(1,Math.min(W/600,H/440))),sz=Math.min(1,W/390)*big;box.style.setProperty('--sz',sz.toFixed(3));
+  const sw=(seats[0]?seats[0].offsetWidth:104)*sz,sh=(seats[0]?seats[0].offsetHeight:64)*sz;
+  const hh=hero?hero.offsetHeight*sz:0,heroTop=H-DH-hh+16*sz;
+  const angles=v3SeatAngles(seats.length,!!hero);
+  const fk=[stretch.toFixed(2),W,H,angles.length,angles.hero?1:0,Math.round(sw),Math.round(sh),Math.round(heroTop),tall?1:0].join('|');
+  V3.fitCache=V3.fitCache||new Map();
+  let fit=V3.fitCache.get(fk);
+  if(fit){const c=V3.cam;c.aspect=W/H;c.fov=fit.f;c.position.set(0,fit.h,V3.ez+3.4+fit.h*.15+fit.d);c.lookAt(0,0,.15+fit.o);c.updateProjectionMatrix();c.updateMatrixWorld();V3.bcs=fit.cs}
+  else{fit=v3Fit(W,H,angles,sw,sh,heroTop);if(V3.fitCache.size>40)V3.fitCache.clear();V3.fitCache.set(fk,fit)}
+  if(fit.bad>0){v3Off();return false} // どのカメラでも席が収まらない画面（スマホ横向きで人数が多いときなど）は、今までの2Dで
+  // 席の番号（V.players の何番か）と、3Dでの位置
+  v3CardPose();
+  // 場のカード5枚が画面で占める範囲（賭けたチップの札がかからないように使う）
+  const bw=V3.bsp*2+.38*V3.bsc,bz=Math.cos(V3.btilt)*.53*V3.bsc,by=.06+Math.sin(V3.btilt)*1.06*V3.bsc,bq=[[-bw,by,V3_BZ-bz],[bw,by,V3_BZ-bz],[-bw,.06,V3_BZ+bz],[bw,.06,V3_BZ+bz]].map(([x,y,z])=>v3Project(new THREE.Vector3(x,y,z),W,H));
+  const BR={l:Math.min(...bq.map(q=>q[0]))-4,r:Math.max(...bq.map(q=>q[0]))+4,t:Math.min(...bq.map(q=>q[1]))-24,b:Math.max(...bq.map(q=>q[1]))+4};
+  const seatPos={};const hj=hero?+hero.dataset.j:-1;
+  seats.forEach((s,k)=>{
+    const j=+s.dataset.j,[x,y]=fit.pts[k],k2=fit.sc[k];
+    s.style.left=x+'px';s.style.top=y+'px';s.style.setProperty('--sz',(sz*k2).toFixed(3));
+    seatPos[j]={spot:v3At(fit.ang[k],.8*fit.sn[k]),edge:v3At(fit.ang[k],.98*fit.sn[k]),k,x,y,k2};
+  });
+  const o0=box.getBoundingClientRect(),rel=q=>[q.left-o0.left,q.top-o0.top,q.right-o0.left,q.bottom-o0.top];
+  const plates=seats.map(e=>rel(e.querySelector('.oplate').getBoundingClientRect())),heroR=hero?[W/2-80*sz,H-DH-hh,W/2+80*sz,H-DH]:null;
+  const hitR=(x,y,hw,hh2,rs)=>rs.some(([l,t,rr,b])=>x+hw>l&&x-hw<rr&&y+hh2>t&&y-hh2<b);
+  const onBoard=(x,y,hw,hh2)=>x+hw>BR.l&&x-hw<BR.r&&y+hh2>BR.t+18&&y-hh2<BR.b;
+  // POT：チップの山を場のカードのすぐ下の真ん中に、札はその下。かかるときは今までの候補（場のカードの上など）へ、チップも札のすぐ上へ
+  let pl=box.querySelector('.v3pot');if(!pl){pl=document.createElement('div');pl.className='v3pot';box.appendChild(pl)}
+  const potAmt=V.phase==='done'?V.players.reduce((s,p)=>s+(p.won||0),0):potV(V);
+  pl.innerHTML=`<span class="ptag">POT</span><b>${fmt(potAmt)}</b>`;
+  const rs0=heroR?[...plates,heroR]:plates,potFree=([x,y])=>!hitR(x,y,48,14,rs0)&&!onBoard(x,y,48,14)&&!hitR(x,y-26,40,16,rs0);
+  const bt=v3Project(new THREE.Vector3(0,.06+Math.sin(V3.btilt)*1.06*V3.bsc,V3_BZ-Math.cos(V3.btilt)*.53*V3.bsc),W,H);
+  let [px,py]=[W/2,BR.b+52];
+  for(const c of [[W/2,BR.b+52],[W/2,bt[1]-14],v3Project(fit.potPos,W,H),[BR.r+52,(BR.t+BR.b)/2+20],[BR.l-52,(BR.t+BR.b)/2+20]]){if(potFree(c)){[px,py]=c;break}}
+  pl.style.left=px+'px';pl.style.top=py+'px';
+  V3.potW=v3Unproject(px,py-26,W,H)||new THREE.Vector3(0,0,V3_BZ+1);
+  const potR=[px-48,py-44,px+48,py+14];
+  // 賭けたチップ（とその下の金額の札）：名札の位置からテーブルの真ん中へ向かう線の上、名札のすぐ前。場のカード・名札・POTにかかるときは、線の上で前後にずらす
+  const taken=[]; // 置き終わった金額の札とチップの範囲
+  seats.forEach(s=>{
+    const P=seatPos[+s.dataset.j],{k,x,y,k2}=P,lw=34*sz*k2,lh=13*sz*k2,wp=v3At(fit.ang[k],fit.sn[k]);
+    const dir=new THREE.Vector3(0,0,V3_BZ).sub(wp);const len=dir.length();dir.normalize();
+    const side=new THREE.Vector3(-dir.z,0,dir.x),ov=(x0,y0,hw,hh2,[l,t,rr,b])=>Math.max(0,Math.min(x0+hw,rr)-Math.max(x0-hw,l))*Math.max(0,Math.min(y0+hh2,b)-Math.max(y0-hh2,t));
+    const boardR=[BR.l,BR.t+8,BR.r,BR.b];
+    let pick=null,best=1e9;
+    for(const dd of [.7,.55,.9,.45,1.15,.35,1.4])for(const sd of [0,-.35,.35,-.7,.7]){
+      if(dd>len-.3)continue;
+      const sp=wp.clone().addScaledVector(dir,dd).addScaledVector(side,sd),[bx,by]=v3Project(sp,W,H),ly=by+20*sz*k2;
+      if(bx-lw<2||bx+lw>W-2)continue;
+      const cost=(ov(bx,ly,lw,lh,boardR)+ov(bx,by,lw*.8,lh,boardR))*3+plates.reduce((a,p)=>a+ov(bx,ly,lw,lh,p)+ov(bx,by-6,lw*.7,lh,p),0)+ov(bx,ly,lw,lh,potR)*2+taken.reduce((a,p)=>a+ov(bx,ly,lw,lh,p)*3+ov(bx,by-6,lw*.7,lh,p)*2,0)+(dd!==.7?1:0)+Math.abs(sd)*2; // 少しでも重なるより、名札の前から少し離れる方を選ぶ
+      if(cost<best){best=cost;pick=[sp,bx,by]}
+      if(best<1)break;
+    }
+    if(!pick){const sp=wp.clone().addScaledVector(dir,Math.min(.7,len*.5)),[bx,by]=v3Project(sp,W,H);pick=[sp,bx,by]}
+    P.spot=pick[0];P.edge=wp;{const ly=pick[2]+20*sz*k2;taken.push([pick[1]-lw,ly-lh,pick[1]+lw,ly+lh],[pick[1]-lw*.7,pick[2]-6-lh,pick[1]+lw*.7,pick[2]-6+lh])}
+    s.style.setProperty('--bx',((pick[1]-x)/(sz*k2))+'px');s.style.setProperty('--by',((pick[2]-y)/(sz*k2)+20)+'px');delete s.dataset.bx0; // 金額の札は3Dのチップの山のすぐ下
+  });
+  if(hero){
+    // 自分のチップは手札のすぐ上（テーブルの真ん中寄り）。手札の裏に隠れないように
+    const hy=H-DH-hh/2-2;hero.style.left=W/2+'px';hero.style.top=hy+'px';
+    const lw=34*sz,lh=13*sz,hc=[[W/2,H-DH-hh-30*sz],[W/2+120*sz,H-DH-hh*.62],[W/2-120*sz,H-DH-hh*.62]];
+    let [cx,cy]=hc[0];
+    for(const [xx,yy] of hc){const ly=yy+20;if(!(xx+lw>BR.l&&xx-lw<BR.r&&ly+lh>BR.t+8&&yy-30<BR.b)&&!hitR(xx,ly,lw,lh,[potR,...plates,...taken])){[cx,cy]=[xx,yy];break}}
+    const spot=v3Unproject(cx,cy,W,H)||new THREE.Vector3(0,0,V3.ez*.55),edge=v3Unproject(W/2,H-DH-hh*.4,W,H)||new THREE.Vector3(0,0,V3.ez+.4);
+    hero.style.setProperty('--by',((cy+20-hy)/sz)+'px');hero.style.setProperty('--bx',((cx-W/2)/sz)+'px');delete hero.dataset.bx0;
+    seatPos[hj]={spot,edge};
+  }
+  v3Sync(V,seatPos,W,H);
+  return true;
+}
+
 /* 席の位置：自分は一番下の中央。ほかの人は自分の左隣から時計回りに、楕円の上に並べる */
 function layoutOval(){
+  // 3D表示（試作）がオンなら3Dで並べる。部品の読み込み中・読めないときは今までの2D
+  if(V3.on&&!V3.fail){if(window.THREE){if(layout3D())return}else if(!V3.loading)v3Load().then(()=>render()).catch(()=>render())}
+  $('#app').classList.remove('v3d','v3over');if(V3.cv&&V3.cv.parentNode)V3.cv.remove();
   const box=$('#opps');if(!box)return;
   const W=box.clientWidth,H=box.clientHeight;
   const hero=box.querySelector('.oseat.hero'),seats=[...box.querySelectorAll('.oseat:not(.hero)')],m=seats.length;
@@ -4462,6 +4867,7 @@ const centerOf=el=>{const r=el.getBoundingClientRect();return[r.left+r.width/2,r
 const seatEl=j=>document.querySelector(`#app [data-j="${j}"]`);
 function chipFly(from,to,n=3){
   const fx=$('#fx');if(!fx||!from||!to||RM.matches||!Element.prototype.animate)return;
+  if($('#app').classList.contains('v3d'))return; // 3D表示ではチップは3Dの山が動くので、2Dの小さいチップは飛ばさない
   const [x0,y0]=centerOf(from),[x1,y1]=centerOf(to);
   const cols=['red','blue','black','green','purple'];
   for(let k=0;k<n;k++){
@@ -4638,6 +5044,7 @@ function bindPrefs(on){
   $$('[data-vv]').forEach(b=>b.onclick=()=>{VOICE.vol=Math.min(100,Math.max(0,VOICE.vol+ +b.dataset.vv));store.set('holdem-voice-vol',String(VOICE.vol));voiceStop();voice('call');render()});
   on('#cutin',()=>{CUTIN.on=!CUTIN.on;store.set('holdem-cutin',CUTIN.on?'1':'0');render();if(CUTIN.on)cutIn(['14s','14h'],goodHand(['14s','14h']))});
   on('#vib',()=>{VIB.on=!VIB.on;store.set('holdem-vib',VIB.on?'1':'0');if(VIB.on)buzz(30);render()});
+  on('#v3d',()=>{v3Toggle();buzz(8)});
   on('#wake',()=>{WAKE.on=!WAKE.on;store.set('holdem-wake',WAKE.on?'1':'0');render()});
   on('#snd',()=>{FX.on=!FX.on;store.set('holdem-sound',FX.on?'1':'0');if(FX.on){audio();SFX.chip()}render()});
 }
@@ -4649,6 +5056,7 @@ function bindGame(V,i){
   on('#tpause',()=>{if(!G||!G.tour)return;tourPause(!G.tour.paused);buzz(8);changed()});
   on('#invite',e=>shareInvite(e&&e.currentTarget));
   $$('[data-peek]').forEach(b=>b.onclick=()=>{if(APP.role!=='host')return;setPeek(b.dataset.peek);buzz(8)});
+  $$('[data-auto]').forEach(b=>b.onclick=()=>{if(APP.role!=='host'||!G)return;const k=+b.dataset.auto;G.cfg.auto=k;setupCfg.auto=k;G.autoAt=null;log(k?`次のハンドを ${k}秒後に自動で配るようにしました`:'次のハンドを自動で配らないようにしました','sys');buzz(8);changed()});
   $$('[data-bl]').forEach(b=>b.onclick=()=>{if(!G||APP.role==='player')return;const c=G.nextBlinds||{sb:G.sb,bb:G.bb},k=+b.dataset.bl;if(k<1&&c.sb<=1)return;const sb=Math.max(1,Math.round(c.sb*k)),bb=Math.max(2,Math.round(c.bb*k));G.nextBlinds=sb===G.sb&&bb===G.bb?null:{sb,bb};buzz(8);render()});
   bindPrefs(on);
   on('#close',()=>{APP.sheet=null;render()});
@@ -4672,7 +5080,13 @@ function bindGame(V,i){
   const scrim=$('#scrim');
   if(scrim)scrim.onclick=e=>{if(e.target===scrim){APP.sheet=null;render()}};
   on('#reveal',()=>{G.phase='play';G.reveal=G.cur;buzz(25);render()});
-  on('#next',newHand);
+  on('#next',()=>{
+    if(APP.role!=='player'){newHand();return}
+    const S=APP.S;if(!S)return;const hn=S.handNo;APP.nextSent=hn;buzz(12);
+    sendWait(N=>N.handNo!==hn||N.phase!=='done');
+    NET.presence({next:hn}).catch(()=>{sendEnd();APP.nextSent=-1;APP.err='送信できませんでした。もう一度押してください。';render()});
+    render();
+  });
   $$('[data-show]').forEach(b=>b.onclick=()=>{
     const j=+b.dataset.show;
     if(APP.role==='player'){const S=APP.S;if(!S)return;APP.showSent=S.handNo;buzz(12);const hn=S.handNo;sendWait(N=>{const me=(N.players||[]).find(p=>p.pid===APP.pid);return N.handNo!==hn||!!(me&&me.show)});NET.presence({show:S.handNo}).catch(()=>{sendEnd();APP.showSent=-1;APP.err='送信できませんでした。もう一度押してください。';render()});render();return}
