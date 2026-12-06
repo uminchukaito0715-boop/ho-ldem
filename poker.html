@@ -4205,6 +4205,17 @@ function v3Off(){
   $('#app').classList.remove('v3d','v3over');
 }
 /* --- 絵（テクスチャ） --- */
+/* マークを図形で描く（文字を使わないので、どの端末でも同じ形）。(cx,cy) が真ん中、h が高さ。色は今の fillStyle */
+function v3Suit(x,s,cx,cy,h){
+  x.save();x.translate(cx,cy);x.scale(h,h);
+  // 部品は1つずつ塗る（重なった部品の向きが逆でも穴があかない）
+  const C=(a,b,r)=>{x.beginPath();x.arc(a,b,r,0,Math.PI*2);x.fill()},P=(...p)=>{x.beginPath();x.moveTo(p[0],p[1]);for(let i=2;i<p.length;i+=2)x.lineTo(p[i],p[i+1]);x.closePath();x.fill()};
+  if(s==='h'){C(-.235,-.2,.265);C(.235,-.2,.265);P(-.49,-.12,.49,-.12,0,.5)} // ハート：丸2つ＋下向きの三角
+  else if(s==='d')P(0,-.5,.38,0,0,.5,-.38,0); // ダイヤ
+  else if(s==='s'){C(-.235,.08,.255);C(.235,.08,.255);P(-.48,.01,.48,.01,0,-.5);P(0,.1,-.19,.5,.19,.5)} // スペード：上向きのハート＋足
+  else{C(0,-.24,.22);C(-.235,.1,.22);C(.235,.1,.22);P(0,-.05,-.08,.12,.08,.12);P(0,.05,-.18,.5,.18,.5)} // クラブ：丸3つ＋足
+  x.restore();
+}
 function v3CardTex(k){
   if(V3.tex[k])return V3.tex[k];
   const c=document.createElement('canvas');c.width=256;c.height=360;const x=c.getContext('2d');
@@ -4213,13 +4224,20 @@ function v3CardTex(k){
     x.strokeStyle='rgba(255,255,255,.35)';x.lineWidth=5;for(let i=-360;i<360;i+=26){x.beginPath();x.moveTo(14+i,14);x.lineTo(14+i+332,346);x.stroke();x.beginPath();x.moveTo(14+i+332,14);x.lineTo(14+i,346);x.stroke()}
     x.strokeStyle='#fff';x.lineWidth=11;x.beginPath();x.arc(128,180,52,0,Math.PI*2);x.stroke();
   }else{
-    // 場のカードは小さく映るので、数字を大きく太く、マークも大きく（2Dのカードと同じ4色）
+    // 場のカードは小さく映るので、数字を大きく太く、マークも大きく（2Dのカードと同じ4色）。
+    // iPhone では字体が置きかわり、♠♥♦♣ の文字も絵文字などで描かれて崩れるので、マークは図形で描き（v3Suit）、
+    // 数字は描いた大きさを測って枠（左上 16〜, 14〜126）に収める
     const o=dec(k),col={s:'#15171a',h:'#d0312d',d:'#1f6fd6',c:'#2e8b3d'}[o.s];
     x.fillStyle='#fbfaf6';x.fillRect(0,0,256,360);x.strokeStyle='#111';x.lineWidth=6;x.strokeRect(3,3,250,354);
-    x.fillStyle=col;x.textBaseline='top';x.textAlign='left';
-    const rk=RL(o.r);x.font=`900 ${rk.length>1?118:140}px "Arial Black","Helvetica Neue",Arial,sans-serif`;x.fillText(rk,16,10);
-    x.font='bold 96px sans-serif';x.fillText(SUIT[o.s],22,150);
-    x.font='bold 150px sans-serif';x.textAlign='right';x.textBaseline='bottom';x.fillText(SUIT[o.s],244,356);
+    x.fillStyle=col;x.textAlign='left';x.textBaseline='alphabetic';
+    const rk=RL(o.r),bw=rk.length>1?190:130,bh=112;
+    const fnt=px=>`900 ${px}px "Arial Black","Helvetica Neue",Arial,sans-serif`;
+    x.font=fnt(140);let m=x.measureText(rk);
+    const mw=(m.actualBoundingBoxLeft||0)+(m.actualBoundingBoxRight||m.width),mh=(m.actualBoundingBoxAscent||100)+(m.actualBoundingBoxDescent||0);
+    const px=Math.floor(140*Math.min(bw/mw,bh/mh));x.font=fnt(px);m=x.measureText(rk);
+    x.fillText(rk,16+(m.actualBoundingBoxLeft||0),14+(m.actualBoundingBoxAscent||px*.72));
+    v3Suit(x,o.s,66,196,78); // 数字の下の小さいマーク
+    v3Suit(x,o.s,178,280,118); // 右下の大きいマーク
   }
   const t=new THREE.CanvasTexture(c);t.anisotropy=V3.r?V3.r.capabilities.getMaxAnisotropy():4;t.minFilter=THREE.LinearMipmapLinearFilter;return V3.tex[k]=t;
 }
