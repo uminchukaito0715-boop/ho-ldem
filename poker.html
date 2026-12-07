@@ -4201,7 +4201,7 @@ function v3Toggle(){
   render();
 }
 function v3Off(){
-  cancelAnimationFrame(V3.raf);V3.anims=[];V3.prev=null;
+  cancelAnimationFrame(V3.raf);{const as=V3.anims;V3.anims=[];as.forEach(x=>{try{if(x.done)x.done()}catch(e){}})}V3.anims=[];V3.prev=null; /* 途中の動きの後かたづけ（消すはずの物を残さない）だけはしておく */
   if(V3.cv&&V3.cv.parentNode)V3.cv.remove();
   $('#app').classList.remove('v3d','v3over');
 }
@@ -4435,6 +4435,7 @@ function v3Fit(W,H,angles,sw,sh,heroTop){
   return best;
 }
 function v3Unproject(x,y,W,H){const c=V3.cam,v=new THREE.Vector3(x/W*2-1,1-y/H*2,.5).unproject(c).sub(c.position).normalize();if(v.y>=-.01)return null;return c.position.clone().addScaledVector(v,-c.position.y/v.y)}
+function v3UnprojectY(x,y,h,W,H){const c=V3.cam,v=new THREE.Vector3(x/W*2-1,1-y/H*2,.5).unproject(c).sub(c.position).normalize();if(v.y>=-.01)return null;return c.position.clone().addScaledVector(v,(h-c.position.y)/v.y)} // 画面の点の下の、高さ h の所
 function v3Project(v,W,H){const p=v.clone().project(V3.cam);return[(p.x+1)/2*W,(1-p.y)/2*H]}
 /* 動き（チップがすべる・カードが配られてめくれる） */
 function v3Anim(obj,to,dur,opt={}){
@@ -4574,11 +4575,11 @@ function v3Sync(V,seatPos,W,H){
     if(!has)return;
     live.add(p.pid);
     const key=sh?sh.map(ck).join():'down',sc=(V3.bsc||1)*.58*(sp.csc||1),up=!!sh;
-    const yaw=up?0:Math.atan2(-sp.cdir.x,-sp.cdir.z),sd=up?new THREE.Vector3(1,0,0):sp.side;
+    const flatX=up||sp.tuck,yaw=flatX?0:Math.atan2(-sp.cdir.x,-sp.cdir.z),sd=flatX?new THREE.Vector3(1,0,0):sp.side; // 名札の上に置く席は、伏せていても画面に向けてまっすぐ
     const tilt=up?(V3.btilt||0)*.6:0,lift=up?Math.sin(tilt)*.53*sc:0;
-    const tgt=i=>sp.card.clone().addScaledVector(sd,(i-.5)*.76*sc*(up?1.08:.9)).setY(.04+lift+i*.004);
+    const tgt=i=>sp.card.clone().addScaledVector(sd,(i-.5)*.76*sc*(up?1.08:.9)).setY((sp.cy||.04)+lift+i*.004);
     if(!e){
-      const ms=[0,1].map(()=>{const m=new THREE.Mesh(o.cardG,[o.edgeM,o.edgeM,new THREE.MeshBasicMaterial({map:v3CardTex('back')}),o.backM,o.edgeM,o.edgeM]);m.castShadow=true;V3.scene.add(m);return m});
+      const ms=[0,1].map(()=>{const m=new THREE.Mesh(o.cardG,[o.edgeM,o.edgeM,new THREE.MeshBasicMaterial({map:v3CardTex('back')}),o.backM,o.edgeM,o.edgeM]);m.castShadow=!sp.tuck;V3.scene.add(m);return m});
       e={ms,key:'',hand:V.handNo};o.hole.set(p.pid,e);
       ms.forEach((m,i)=>{m.scale.setScalar(sc);
         if(newHand&&!up){m.position.copy(deck);m.rotation.set(0,yaw,Math.PI);v3Anim(m,tgt(i),420,{arc:.12,delay:dly(j,i)})} // テーブルの上を低くすべらせる
@@ -4687,11 +4688,27 @@ function layout3D(){
         +plates.reduce((t,p,j)=>t+(j!==i?ov(rc,p,2)*3:0),0)+taken.reduce((t,r)=>t+ov(rc,r,2),0)
         +((rc[2]-rc[0])*(rc[3]-rc[1])-ov(rc,[4,4,W-4,heroTop],0))*4+(out(c.x,c.z)?1e5:0);
     for(const c of cands){const rc=rcOf(c),pen=penOf(c,rc,4);if(pen<best){best=pen;pick=c;rect=rc}if(pen<=0)break}
-    // 空きがない席（人数が多い縦画面など）は、3Dには置かず、今までどおり2Dの小さいカードを名札の上に出す
-    const ok=!!pick&&best<=0;s.classList.toggle('c2d',!ok);
-    P.card=ok?pick:null;P.cdir=dir;P.side=side;if(ok)taken.push(rect);
+    const ok=!!pick&&best<=0;s.classList.remove('c2d');
+    P.card=ok?pick:null;P.cdir=dir;P.side=side;P.tuck=false;P.cy=.04;if(ok)taken.push(rect);
     // 手前の席はカメラに近くて大きく見えるので、場のカードの6割の幅までに抑える
     if(ok){const a=v3Project(pick.clone().addScaledVector(X,-hcw/2),W,H),b=v3Project(pick.clone().addScaledVector(X,hcw/2),W,H);P.csc=Math.min(1,(BR.r-BR.l-8)/5*.62/Math.max(1,Math.abs(b[0]-a[0])))}
+    // 空きがない席（人数が多い縦画面など）：2Dと同じく名札の上（場のカードにかかるなら下）に、名札の後ろから少しのぞくように置く。
+    // 名札の幅に合わせて小さくし、テーブルのふちより高い所に浮かせる（奥の席でふちに隠れないように）
+    else{
+      const hy=.3,at=(x,y)=>v3UnprojectY(x,y,hy,W,H);let bs=1e18,bp=null,br=null,bc=1;
+      for(const u of [1,-1]){ // 1＝名札の上、-1＝名札の下
+        const c0=at(pcx,u>0?pr[1]:pr[3]);if(!c0)continue;
+        const a=v3Project(c0.clone().addScaledVector(X,-.5),W,H),b=v3Project(c0.clone().addScaledVector(X,.5),W,H),ppu=Math.max(1,Math.abs(b[0]-a[0])); // 1あたりの画面の幅
+        const csc=Math.min(1,(pr[2]-pr[0])*.78/(2.2*hcw*ppu)),hpx=hch*csc*ppu*.75;
+        const c=at(pcx,u>0?pr[1]-hpx*.28:pr[3]+hpx*.28);if(!c)continue;
+        const q=[[-1,-1],[1,-1],[-1,1],[1,1]].map(([e,f])=>v3Project(c.clone().addScaledVector(X,e*hcw*1.1*csc).addScaledVector(Z,f*hch*.55*csc).setY(hy+(f<0?Math.sin((V3.btilt||0)*.6)*hch*csc:0)),W,H));
+        const rc=[Math.min(...q.map(v=>v[0])),Math.min(...q.map(v=>v[1])),Math.max(...q.map(v=>v[0])),Math.max(...q.map(v=>v[1]))];
+        const pen=ov(rc,[BR.l,BR.t+20,BR.r,BR.b],2)*3+ov(rc,potR,0)*2+plates.reduce((t,p,j)=>t+(j!==i?ov(rc,p,2)*3:0),0)+taken.reduce((t,r2)=>t+ov(rc,r2,2),0)
+          +((rc[2]-rc[0])*(rc[3]-rc[1])-ov(rc,[2,2,W-2,heroTop],0))*4;
+        if(pen<bs){bs=pen;bp=c;br=rc;bc=csc}
+      }
+      if(bp){P.card=bp;P.csc=bc;P.tuck=true;P.cy=hy;taken.push(br)}else s.classList.add('c2d'); // それでも置けない（めったにない）ときだけ2D
+    }
   });
   // 山札と、その横（卓の真ん中の側）の捨て札の置き場所：テーブルの上を細かく調べて、名札・場のカード・POT・ほかの人のカード・自分の手札にかからない所のうち、場のカードの左右のはしにいちばん近い所。
   // 席が決まれば毎回同じ所になる（賭けたチップはこのあとで、山札をよけて置く）。空きがなければ山札は出さない
