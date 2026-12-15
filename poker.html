@@ -755,9 +755,25 @@ html[data-scr="home"] #bgx{background:var(--a-stacks) left -24px bottom -14px/cl
 .rv-sec>b{color:var(--gold);font-size:.74rem;letter-spacing:.08em}
 .rv-row{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:4px 0;border-bottom:1px solid rgba(217,178,92,.15)}
 .rv-row .num{font-family:var(--f-num)}
-.vd{font-style:normal;font-size:.72rem;font-weight:700;padding:1px 6px;border:1px solid currentColor}
-.vd.ok{color:#7fd6a0}
-.vd.warn{color:#f0b35a}
+/* 判断の評価 S〜E（S＝金、A＝緑、B＝青、C＝黄、D＝橙、E＝赤） */
+.rk{font-style:normal;font-family:var(--f-num);font-size:.8rem;font-weight:800;min-width:1.7em;text-align:center;padding:1px 6px;border:1.5px solid currentColor;border-radius:4px}
+.rk-S{color:#e8c35a}.rk-A{color:#7fd6a0}.rk-B{color:#8ec5ff}.rk-C{color:#f0d35a}.rk-D{color:#f08a4a}.rk-E{color:#ff5b5b}
+.rv-total{display:flex;align-items:center;justify-content:center;gap:10px;font-size:.85rem}
+.rv-total .rk{font-size:1.3rem;padding:2px 12px}
+.pick{display:flex;flex-direction:column;gap:8px;grid-column:1/-1;max-height:38vh;overflow:auto}
+.pk-pot{display:flex;flex-direction:column;gap:6px}
+.pk-h{display:flex;align-items:baseline;gap:8px;font-size:.82rem}
+.pk-h small{color:var(--muted);font-size:.72rem}
+.pk-ns{display:flex;flex-wrap:wrap;gap:6px}
+.pk-n{flex:1 1 30%;min-height:40px;padding:6px 10px;border-radius:10px;border:1.5px solid rgba(255,255,255,.25);background:rgba(255,255,255,.06);color:inherit;font:inherit;font-weight:700}
+.pk-n[aria-pressed="true"]{border-color:#e8c35a;background:rgba(232,195,90,.22);color:#ffe7a6}
+.pk-n:disabled{opacity:1}
+.ncnote{margin:0 0 8px}
+.ncguide{grid-column:1/-1;display:flex;align-items:center;justify-content:center;gap:8px;font-size:.8rem;font-weight:700;color:#ffe7a6;text-align:center}
+.ncguide b{font-size:.68rem;padding:1px 7px;border-radius:999px;background:#e8c35a;color:#1a1408;letter-spacing:.04em}
+.card.ncard{background:linear-gradient(#fff,#ecebe5);display:grid;place-items:center}
+.card.ncard .nco{position:absolute;inset:0;display:grid;place-items:center;font-family:"Arial Black",sans-serif;font-size:.62em;letter-spacing:.04em;color:#b9b4a6}
+.rv-why{margin:0 0 4px;font-size:.76rem;line-height:1.5;color:var(--muted)}
 .rv-st{display:flex;flex-wrap:wrap;gap:2px 10px;font-size:.78rem;color:var(--muted)}
 .rv-st em{font-style:normal;color:var(--text,#f3ecd8);width:100%;}
 /* ---- 結果画面 ---- */
@@ -1932,13 +1948,14 @@ function onPeersHost(peers){
 
 /* ---------- local setup ---------- */
 let setupRows=[{name:'あなた',kind:'local'},{name:'ミナト',kind:'cpu'},{name:'サクラ',kind:'cpu'},{name:'ケンジ',kind:'cpu'},{name:'ユイ',kind:'cpu'},{name:'ソウタ',kind:'cpu'}];
-let setupCfg={chips:1000,sb:10,bb:20,every:10,rebuy:true,mode:'ring',speed:'normal',lvMin:5,seat:'random',hideStyle:false,peek:'off',auto:5}; // auto：ハンドが終わってから次のハンドを自動で配るまでの秒数（0＝自動にしない。オンラインのホストだけ） // peek：観戦者（とトーナメントで脱落した人）に手札を見せるか。off／after＝ハンドが終わってから／live＝リアルタイム // hideStyle：CPUのタイプをゲーム中は隠す（結果画面で答え合わせ） // mode: ring＝リングゲーム／tour＝トーナメント。seat: random＝開始時に席をシャッフル／order＝参加した順
+let setupCfg={chips:1000,sb:10,bb:20,every:10,rebuy:true,mode:'ring',speed:'normal',lvMin:5,seat:'random',hideStyle:false,peek:'off',auto:5,cards:'use'}; // cards：use＝アプリがカードを配る／none＝チップだけ（本物のトランプで遊び、アプリは賭けとポットだけ。勝った人はホストが選ぶ） // auto：ハンドが終わってから次のハンドを自動で配るまでの秒数（0＝自動にしない。オンラインのホストだけ） // peek：観戦者（とトーナメントで脱落した人）に手札を見せるか。off／after＝ハンドが終わってから／live＝リアルタイム // hideStyle：CPUのタイプをゲーム中は隠す（結果画面で答え合わせ） // mode: ring＝リングゲーム／tour＝トーナメント。seat: random＝開始時に席をシャッフル／order＝参加した順
 let rulesOpen=false;
 function readCfg(){
   const num=(id,d)=>{const el=$(id);const v=el?parseInt(el.value,10):NaN;return Number.isFinite(v)&&v>0?v:d};
   if(!$('#cf-chips'))return;
   setupCfg.chips=num('#cf-chips',1000);
   if($('#cf-seat'))setupCfg.seat=$('#cf-seat').value==='order'?'order':'random';
+  if($('#cf-cards'))setupCfg.cards=$('#cf-cards').value==='none'?'none':'use';
   if($('#cf-peek'))setupCfg.peek=PEEK_TXT[$('#cf-peek').value]?$('#cf-peek').value:'off';
   if($('#cf-mode'))setupCfg.mode=$('#cf-mode').value==='tour'?'tour':'ring';
   if($('#cf-sb')){setupCfg.sb=num('#cf-sb',10);setupCfg.bb=Math.max(num('#cf-bb',20),setupCfg.sb);setupCfg.every=+$('#cf-every').value||0;setupCfg.rebuy=$('#cf-rebuy').value==='1'}
@@ -1965,32 +1982,37 @@ const styleName=k=>CPU_STYLES[k]?CPU_STYLES[k].name:k==='random'?'ランダム':
 /* ルールの一行まとめ（ルール設定の見出しの横に出す） */
 function rulesSummary(c){
   const tour=c.mode==='tour';
-  return`${fmt(c.chips)}チップ · ${tour?`トーナメント（${TOUR_SPEED[c.speed]||'普通'}・${c.lvMin}分ごと）`:`${c.sb}/${c.bb} · リバイ${c.rebuy?'あり':'なし'}`}${c.peek&&c.peek!=='off'?` · 観戦者に手札${c.peek==='live'?'公開':'（ハンド後）'}`:''}`;
+  return`${c.cards==='none'?'チップだけ · ':''}${fmt(c.chips)}チップ · ${tour?`トーナメント（${TOUR_SPEED[c.speed]||'普通'}・${c.lvMin}分ごと）`:`${c.sb}/${c.bb} · リバイ${c.rebuy?'あり':'なし'}`}${c.peek&&c.peek!=='off'?` · 観戦者に手札${c.peek==='live'?'公開':'（ハンド後）'}`:''}`;
 }
 /* ゲスト（ホスト以外）の待合室用：ホストが決めたルールを見るだけ。ホストが変えると、届いた状態に合わせて書きかわる */
 let guestRulesOpen=false;
 function guestRulesBody(c){
   const tour=c.mode==='tour',v=(k,t)=>`<label>${k}<span class="val">${t}</span></label>`;
   return`<div class="fields">
-      ${v('遊び方',tour?'トーナメント':'リングゲーム')}${v('初期チップ',fmt(c.chips))}${v('席順',c.seat==='order'?'参加した順':'シャッフル')}${v('CPUのタイプ',c.hideStyle?'隠す':'見せる')}${v('観戦者に手札を見せる',PEEK_TXT[c.peek||'off'])}
+      ${v('遊び方',tour?'トーナメント':'リングゲーム')}${v('初期チップ',fmt(c.chips))}${v('席順',c.seat==='order'?'参加した順':'シャッフル')}${v('CPUのタイプ',c.hideStyle?'隠す':'見せる')}${v('カード',c.cards==='none'?'使わない（チップだけ）':'使う')}${c.cards==='none'?'':v('観戦者に手札を見せる',PEEK_TXT[c.peek||'off'])}
       ${tour?v('ブラインドの上がり方',TOUR_SPEED[c.speed]||'普通')+v('レベルが上がる間隔',c.lvMin+'分')
         :v('ブラインド倍増',c.every?c.every+'ハンド毎':'なし')+v('ブラインド',fmt(c.sb)+' / '+fmt(c.bb))+v('リバイ',c.rebuy?'あり':'なし')}
     </div>
     ${tour?`<p class="note tourprev">ブラインド：${tourPreview(c)}<br>レベル${TOUR_ANTE_FROM+1}からBBアンティ（BBの人がBBと同じ額をもう一度払う）。リバイ・途中参加なし。最後の1人になるまで続き、脱落した順に順位が付きます。</p>`
       :`<p class="note" style="margin-top:10px">ノーリミット・テキサスホールデム。ベットの上限は手元のチップ全部（オールイン）です。${c.rebuy?'チップが0になっても何回でも初期チップを買い直して次のハンドから戻れます。':'チップが0になったら、そのゲームはおしまいです。'}</p>`}
+    ${c.cards==='none'?`<p class="note" style="margin-top:6px">${NC_NOTE}</p>`:''}
     <p class="note" style="margin-top:6px">ルールを決めるのはホストです。</p>`;
 }
 function guestRulesHTML(c){
   return`<details class="rules" id="g-rules" ${guestRulesOpen?'open':''}><summary>ルール<small id="g-rules-sum">${rulesSummary(c)}</small></summary><div id="g-rules-body">${guestRulesBody(c)}</div></details>`;
 }
+/* チップだけ（カードを使わない）の説明 */
+const NC_NOTE='チップだけ：カードは本物のトランプを使います。アプリは賭け・ポット・ブラインドの計算だけをして、「フロップを開いて」などの案内を出します。最後まで残ったときは、手札を見せ合ってからホストが勝った人を選びます。CPUは参加できません。';
 function rulesHTML(){
   const tour=setupCfg.mode==='tour';
   return`<details class="rules" id="rules" ${rulesOpen?'open':''}>
     <summary>ルール設定<small>${rulesSummary(setupCfg)}</small></summary>
+    ${APP.role==='host'&&setupCfg.cards==='none'?`<p class="note ncnote">${NC_NOTE}</p>`:''}
     <div class="fields">
       <label>遊び方<select id="cf-mode"><option value="ring" ${tour?'':'selected'}>リングゲーム</option><option value="tour" ${tour?'selected':''}>トーナメント</option></select></label>
       <label>初期チップ<input type="number" inputmode="numeric" id="cf-chips" min="20" step="10" value="${setupCfg.chips}"></label>
-      ${APP.role==='host'?`<label>観戦者に手札を見せる<select id="cf-peek">${Object.entries(PEEK_TXT).map(([v,t])=>`<option value="${v}" ${(setupCfg.peek||'off')===v?'selected':''}>${t}</option>`).join('')}</select></label>`:''}
+      ${APP.role==='host'?`<label>カード<select id="cf-cards"><option value="use" ${setupCfg.cards!=='none'?'selected':''}>使う</option><option value="none" ${setupCfg.cards==='none'?'selected':''}>チップだけ</option></select></label>`:''}
+      ${APP.role==='host'&&setupCfg.cards!=='none'?`<label>観戦者に手札を見せる<select id="cf-peek">${Object.entries(PEEK_TXT).map(([v,t])=>`<option value="${v}" ${(setupCfg.peek||'off')===v?'selected':''}>${t}</option>`).join('')}</select></label>`:''}
       <label>席順<select id="cf-seat"><option value="random" ${setupCfg.seat!=='order'?'selected':''}>シャッフル</option><option value="order" ${setupCfg.seat==='order'?'selected':''}>参加した順</option></select></label>
       ${tour?`<label>ブラインドの上がり方<select id="cf-speed">${Object.entries(TOUR_SPEED).map(([v,t])=>`<option value="${v}" ${setupCfg.speed===v?'selected':''}>${t}</option>`).join('')}</select></label>
       <label>レベルが上がる間隔（分）<input type="number" inputmode="numeric" id="cf-lvmin" min="1" max="60" value="${setupCfg.lvMin}"></label>
@@ -2283,14 +2305,14 @@ function renderLobby(){
     <ol class="steps"><li>上のボタンで友達に招待リンクを送る</li><li>友達は名前を入れて「部屋に入る」を押す</li><li>${host?'そろったらスタート':'ホストがスタートするのを待つ'}</li></ol>
     <p class="err" id="l-err">${esc(APP.err)}</p>
     ${host?rulesHTML():guestRulesHTML({...setupCfg,...(S&&S.settings||{})})}
-    ${host&&APP.lobbyCpus.length?`<details class="rules lobby-cst" id="cst-box" ${APP.cstOpen?'open':''}><summary>CPUのタイプ<small>${setupCfg.hideStyle?'隠す · ':''}${APP.lobbyCpus.map(c=>styleName(c.style||'std')).join('・')}</small></summary>
+    ${host&&APP.lobbyCpus.length&&setupCfg.cards!=='none'?`<details class="rules lobby-cst" id="cst-box" ${APP.cstOpen?'open':''}><summary>CPUのタイプ<small>${setupCfg.hideStyle?'隠す · ':''}${APP.lobbyCpus.map(c=>styleName(c.style||'std')).join('・')}</small></summary>
       ${APP.lobbyCpus.map(c=>`<label class="cstw"><span>${esc(c.name)}</span>${styleSelHTML(c.style||'std',`data-lcs="${esc(c.pid)}"`)}</label>`).join('')}
       ${styleToolsHTML()}</details>`:''}
     </div>
     <div class="lobby-right">
     <div class="count"><div class="lbl">参加者<small>${host?'入ってきた人が自動で並びます':'ホストの画面と同じ並び'}</small></div><span class="n" id="l-count">${list.length}</span></div>
     <div class="plist" id="lobby-list">${listHTML}</div>
-    ${host?'<button class="wide-btn" id="l-cpu">＋ CPUを追加</button>':''}
+    ${host&&setupCfg.cards!=='none'?'<button class="wide-btn" id="l-cpu">＋ CPUを追加</button>':''}
     </div>
   </div>
   <div class="foot">${host?`<button class="confirm" id="l-start" ${list.length<2?'disabled':''}>${list.length}人でスタート</button>`:`<div class="waiting" id="l-wait">${lobbyWaitHTML()}</div>`}</div>`;
@@ -2300,8 +2322,8 @@ function renderLobby(){
   if(!host)$('#g-rules').ontoggle=e=>{guestRulesOpen=e.target.open;fitLobby()};
   if(host){
     $('#rules').ontoggle=e=>{rulesOpen=e.target.open;fitLobby()};
-    $$('#rules input,#rules select').forEach(el=>el.onchange=()=>{readCfg();publish();rulesOpen=true;renderLobby()});
-    $('#l-cpu').onclick=()=>{
+    $$('#rules input,#rules select').forEach(el=>el.onchange=()=>{const was=setupCfg.cards;readCfg();if(setupCfg.cards==='none')APP.lobbyCpus=[];rulesOpen=true;publish();if(was!==setupCfg.cards)$('#app').dataset.screen='';renderLobby()});
+    const lc=$('#l-cpu');if(lc)lc.onclick=()=>{
       if(lobbyList().length>=MAXP)return;
       const used=new Set(lobbyList().map(p=>p.name));
       APP.lobbyCpus.push({pid:'cpu-'+Math.random().toString(36).slice(2,8),name:CPU_NAMES.find(n=>!used.has(n))||'CPU',kind:'cpu',style:'std'});
@@ -2468,7 +2490,7 @@ function noteHand(ws){
   if(!T.max||amt>T.max.amt)T.max={amt,who:names,hand,no:G.handNo};
   ws.forEach(p=>{aiStat(p).wins=(aiStat(p).wins||0)+1});
   if(G.showdown)G.players.forEach(p=>{if(p.best&&p.shown&&p.best.score&&(!T.best||cmp(p.best.score,T.best.score)>0))T.best={score:p.best.score,name:p.best.name,who:p.name,no:G.handNo}});
-  G.lastHand={no:G.handNo,board:G.board.map(key),acts:(G.hist||[]).filter(h=>h.txt).map(h=>({s:h.st,n:G.players[h.id].name,t:h.txt})),
+  G.lastHand={no:G.handNo,board:NC()?[]:G.board.map(key),acts:(G.hist||[]).filter(h=>h.txt).map(h=>({s:h.st,n:G.players[h.id].name,t:h.txt})),
     shown:G.players.filter(p=>p.shown&&!p.folded&&!p.out).map(p=>({n:p.name,c:p.hand.map(key),h:p.best?p.best.name:''})),res:G.potResults||[]};
   G.review={};
   psNote();
@@ -2526,6 +2548,8 @@ function watchAsHost(){
     else publish();
   });
 }
+/* チップだけ（カードを使わない）のゲームか */
+const NC=()=>!!(G&&G.cfg&&G.cfg.cards==='none');
 const canAct=p=>!p.out&&!p.folded&&!p.allin;
 const needs=p=>canAct(p)&&(!p.acted||p.bet<G.currentBet);
 const potG=()=>G.players.reduce((s,p)=>s+p.total,0);
@@ -2584,7 +2608,7 @@ function startGame(list){
     G.cfg.rebuy=false;G.every=0;G.cfg.lvMin=Math.max(1,Math.min(60,+G.cfg.lvMin||5));
     const L=tourLv(0);G.sb=L.sb;G.bb=L.bb;G.ante=0;G.tour={lv:0,end:Date.now()+G.cfg.lvMin*60000,paused:false,left:0};
   }
-  const seats=list.slice(0,MAXP).map(q=>q.kind==='cpu'&&q.style==='random'?{...q,style:CPU_STYLE_KEYS[rnd(CPU_STYLE_KEYS.length)]}:q); // CPUのタイプ「ランダム」はここで決める
+  const seats=list.filter(q=>!(G.cfg.cards==='none'&&q.kind==='cpu')).slice(0,MAXP).map(q=>q.kind==='cpu'&&q.style==='random'?{...q,style:CPU_STYLE_KEYS[rnd(CPU_STYLE_KEYS.length)]}:q); // CPUのタイプ「ランダム」はここで決める
   if(G.cfg.seat!=='order')shuffle(seats); // 席順シャッフル（暗号の乱数で並べかえる）
   G.players=seats.map((q,i)=>mkPlayer(q,i,G.cfg.chips));
   G.ps=psLoad(); // 今日の記録の続きから
@@ -2666,8 +2690,8 @@ function newHand(){
   placeBlinds();
   G.players.forEach(p=>{p.out=!(eligible(p)&&!p.waitBB);p.folded=p.out;p.lastAction=p.kicked?'退席':p.chips<=0?'脱落':p.waitBB?'BB待ち':''});
   const alive=G.players.filter(p=>!p.out);
-  G.deck=shuffle(newDeck());G.board=[];G.showdown=false;G.tabled=false;G.ro=null;G.lastAggr=-1;G.potResults=[];G.winCards=new Set();G.phase='play';G.reveal=-1;if(APP.sheet==="raise")APP.sheet=null;G.fresh=0;
-  for(let k=0;k<2;k++){let i=G.dealer;for(let n=0;n<alive.length;n++){i=nextIdx(i,p=>!p.out);G.players[i].hand.push(G.deck.pop())}}
+  G.deck=shuffle(newDeck());G.board=[];G.showdown=false;G.tabled=false;G.ro=null;G.lastAggr=-1;G.potResults=[];G.winCards=new Set();G.phase='play';G.reveal=-1;if(APP.sheet==="raise")APP.sheet=null;G.fresh=0;G.pick=null;
+  if(!NC())for(let k=0;k<2;k++){let i=G.dealer;for(let n=0;n<alive.length;n++){i=nextIdx(i,p=>!p.out);G.players[i].hand.push(G.deck.pop())}}
   const dp=G.players[G.dealer];
   log(`ハンド #${G.handNo}（ボタン: ${dp.out?`${dp.name} の席・デッドボタン`:dp.name}）`,'sys');
   const bbP=G.players[G.bbI];
@@ -2676,7 +2700,7 @@ function newHand(){
   const b=put(bbP,G.bb);bbP.lastAction=`BB ${fmt(b)}`;log(`${bbP.name}: BB ${fmt(b)}`);
   // BBアンティ：ブラインドを先に払い、残りからアンティ。アンティはベットではなく、まるごとメインポットに入る（computePots）
   if(G.tour&&G.ante>0&&bbP.chips>0){const a=Math.min(G.ante,bbP.chips);bbP.chips-=a;bbP.total+=a;bbP.ante=a;if(bbP.chips===0)bbP.allin=true;log(`${bbP.name}: BBアンティ ${fmt(a)}`)}
-  announce(`ハンド #${G.handNo} · ブラインド ${fmt(G.sb)}/${fmt(G.bb)}${G.tour?`（レベル${G.tour.lv+1}${G.ante?`・アンティ ${fmt(G.ante)}`:''}）`:''}`);
+  announce(`ハンド #${G.handNo} · ブラインド ${fmt(G.sb)}/${fmt(G.bb)}${G.tour?`（レベル${G.tour.lv+1}${G.ante?`・アンティ ${fmt(G.ante)}`:''}）`:''}${NC()?' · 手札を2枚ずつ配ってください':''}`);
   G.currentBet=G.bb;G.minRaise=G.bb;G.street='preflop';G.hist=[];G.aiPlan={};G.aiCache={};G.eq=null;alive.forEach(p=>aiStat(p).hands++);
   advance(G.bbI);
 }
@@ -2702,6 +2726,7 @@ function turnStart(){
 }
 function resumeTurn(){
   if(G.phase!=='play'){changed();return}
+  if(G.pick){changed();return} // 勝った人を選んでいるところ
   if(G.ro){roResume();return}
   if(G.cur>=0){G.turnId++;const p=G.players[G.cur];changed();if(p.kind==='cpu')G.timer=setTimeout(cpuAct,750);return}
   changed();G.timer=setTimeout(endStreet,1000);
@@ -2722,6 +2747,12 @@ function endStreet(){
   // オールインがいてベッティングが終わったら、残っている全員の手札を表向きにする
   if(!G.tabled&&live.length>1&&G.players.filter(canAct).length<2){
     G.tabled=true;
+    if(NC()){ // チップだけ：残りの場のカードを全部開いてもらってから、勝った人を選ぶ
+      const left=5-G.board.length;while(G.board.length<5)G.board.push({r:0,s:'x'});G.street='river';
+      log(`オールインでベッティング終了${left?`。残りの場のカード${left}枚を開きます`:''}`,'sys');
+      announce(left?'オールイン！ 残りの場のカードを全部開いて、手札を見せ合ってください':'オールイン！ 手札を見せ合ってください');
+      return showdown();
+    }
     live.forEach(p=>log(`${p.name}: ${cardsTxt(p.hand)}（オープン）`));
     log('オールインでベッティング終了。全員の手札をオープンします','sys');
     // ボードがまだ5枚そろっていなければ、オールイン演出に入る（リバーでのオールインはそのままショーダウン）
@@ -2737,12 +2768,19 @@ const NEXT_ST={preflop:'flop',flop:'turn',turn:'river',river:'showdown'};
 /* 次のストリートのカードを山札から出す（1枚焼いてから、フロップは3枚・ターンとリバーは1枚） */
 function dealStreet(next){
   G.lastAggr=-1;
-  G.street=next;G.deck.pop();
+  G.street=next;
   const n=next==='flop'?3:1;const dealt=[];
   G.fresh=G.board.length;
-  for(let i=0;i<n;i++){const c=G.deck.pop();G.board.push(c);dealt.push(c)}
-  log(`${STREET_JP[next]}: ${cardsTxt(dealt)}`,'street');
-  announce(`${STREET_JP[next]}: ${cardsTxt(dealt)}`);
+  if(NC()){ // チップだけ：中身のない「伏せた札」を置いて、場のカードを開くよう案内する
+    for(let i=0;i<n;i++)G.board.push({r:0,s:'x'});
+    log(`${STREET_JP[next]}（場のカードを${n}枚開く）`,'street');
+    announce(`${STREET_JP[next]}：場のカードを${n}枚開いてください`);
+  }else{
+    G.deck.pop();
+    for(let i=0;i<n;i++){const c=G.deck.pop();G.board.push(c);dealt.push(c)}
+    log(`${STREET_JP[next]}: ${cardsTxt(dealt)}`,'street');
+    announce(`${STREET_JP[next]}: ${cardsTxt(dealt)}`);
+  }
   G.pauseUntil=Date.now()+(next==='flop'?1420:800);
   G.players.forEach(p=>{if(canAct(p))p.lastAction=''});
 }
@@ -2861,7 +2899,38 @@ function awardPot(r){
   log(`${label} ${fmt(pot.amount)}（${el.length}人で争い）→ ${ws.map(w=>w.name).join('・')}${ws.length>1?' で分配':''}（${ws[0].best.name}）`,'win');
 }
 /* staged＝オールイン演出のとき。ポットを1つずつ時間をおいて配る（roAward） */
+/* ---------- チップだけ：勝った人をホストが選ぶ ----------
+   ショーダウンになったら、ポットごとに「争っている人」を出し、ホストが勝った人を選ぶ（引き分けは2人以上）。
+   「この内容で配る」（pickDone）を押すまでチップは動かさない。争う人が1人だけのポットは、その人に決めておく */
+function pickStart(){
+  G.street='showdown';G.showdown=true;G.cur=-1;G.reveal=-1;G.phase='play';
+  const pots=computePots();
+  G.pick={pots:pots.map((pt,k)=>({a:pt.amount,el:pt.eligible.map(p=>p.id),label:potLabel(k,pots.length),w:pt.eligible.length===1?[pt.eligible[0].id]:[]}))};
+  if(G.pick.pots.every(q=>q.el.length===1))return pickDone();
+  log('ショーダウン：手札を見せ合って、ホストが勝った人を選びます','sys');
+  announce('ショーダウン：手札を見せ合ってください');
+  changed();
+}
+function pickToggle(k,id){
+  const q=G&&G.pick&&G.pick.pots[k];if(!q||!q.el.includes(id))return;
+  q.w=q.w.includes(id)?q.w.filter(x=>x!==id):[...q.w,id].sort((a,b)=>a-b);
+  changed();
+}
+function pickDone(){
+  const pk=G&&G.pick;if(!pk||!pk.pots.every(q=>q.w.length))return false;
+  G.potResults=[];
+  pk.pots.forEach((q,k)=>{
+    const ws=q.w.map(id=>G.players[id]);
+    distribute(q.a,ws);
+    G.potResults.push({i:k,label:q.label,amount:q.a,winners:ws.map(w=>w.name),hand:'',split:ws.length>1,contenders:q.el.length});
+    log(`${q.label} ${fmt(q.a)}（${q.el.length}人で争い）→ ${ws.map(w=>w.name).join('・')}${ws.length>1?' で分配':''}`,'win');
+  });
+  G.pick=null;
+  finishHand();
+  return true;
+}
 function showdown(staged){
+  if(NC())return pickStart();
   G.street='showdown';G.showdown=true;G.cur=-1;
   const live=G.players.filter(p=>!p.out&&!p.folded);
   live.forEach(p=>{p.best=null});
@@ -3388,7 +3457,8 @@ function kickPlayer(i){
 }
 function advanceAfterKick(){
   const live=G.players.filter(p=>!p.out&&!p.folded);
-  if(live.length===1)return winByFold(live[0]);
+  if(live.length===1){G.pick=null;return winByFold(live[0])}
+  if(G.pick)return pickStart(); // 勝った人を選んでいる途中に退席させた：争う人を選び直す
   changed();
 }
 
@@ -3396,7 +3466,7 @@ function restoreG(S,sec){
   G=freshG();
   Object.assign(G,{cfg:S.settings||{...setupCfg},dealer:S.dealer,sb:S.sb,bb:S.bb,every:(S.settings||{}).every||0,handNo:S.handNo,street:S.street,cur:S.cur,turnId:S.turnId||0,
     currentBet:S.currentBet,minRaise:S.minRaise,phase:S.phase==='done'?'done':S.phase==='over'?'over':'play',showdown:!!S.showdown,winCards:new Set(S.winCards||[]),
-    say:S.say||'',sayN:S.sayN||0,sbI:S.sbI,bbI:S.bbI,sbSeat:S.sbSeat??S.sbI,lastAggr:S.lastAggr??-1,tabled:!!S.tabled,ro:S.ro||null,potResults:S.potResults||[],
+    say:S.say||'',sayN:S.sayN||0,sbI:S.sbI,bbI:S.bbI,sbSeat:S.sbSeat??S.sbI,lastAggr:S.lastAggr??-1,tabled:!!S.tabled,ro:S.ro||null,pick:S.pick||null,potResults:S.potResults||[],
     log:(S.log||[]).slice(),board:(S.board||[]).map(dec),deck:(sec.deck||[]).map(dec),fresh:99});
   G.players=S.players.map((q,i)=>({id:i,pid:q.pid,name:q.name,kind:q.pid===APP.pid?'local':q.kind==='cpu'?'cpu':'remote',style:q.style||'',chips:q.chips,hand:((sec.hands||{})[q.pid]||[]).map(dec),
     bet:q.bet,total:q.total,folded:q.folded,allin:q.allin,acted:!!q.acted,actedBet:q.actedBet??null,out:q.out,kicked:!!q.kicked,waitBB:!!q.waitBB,missedBB:!!q.missedBB,
@@ -3418,7 +3488,7 @@ function viewFromG(){
     board:G.board.map(key),cur:G.cur,turnId:G.turnId,currentBet:G.currentBet,minRaise:G.minRaise,phase:G.phase==='cover'?'play':G.phase,
     showdown:G.showdown,tabled:G.tabled,ro:G.ro?{st:G.ro.st,hold:G.ro.hold,next:G.ro.next,k:G.ro.k,pots:G.ro.pots,rev:G.ro.rev,eqH:G.ro.eqH}:null,lastAggr:G.lastAggr,winCards:[...G.winCards],say:G.say,sayN:G.sayN,log:G.log.slice(-60),pending:G.pending.map(q=>q.name),rebuy:!!G.cfg.rebuy,rebuyChips:G.cfg.chips,
     pots:G.phase==='play'&&G.handNo>0?computePots().map(p=>({amount:p.amount,n:p.eligible.length})):[],potResults:G.potResults||[],watchers:APP.role==='host'?APP.watchers||0:0,lastHand:G.lastHand||null,ended:!!G.ended,tally:{max:(G.tally||{}).max||null,best:(G.tally||{}).best||null,st:G.aiS||{}},
-    ps:psView(),nextPeek:G.nextPeek||null,autoLeft:G.autoAt?Math.max(0,G.autoAt-Date.now()):null,
+    noCards:NC(),pick:G.pick||null,ps:psView(),nextPeek:G.nextPeek||null,autoLeft:G.autoAt?Math.max(0,G.autoAt-Date.now()):null,
     players:G.players.map(p=>({sk:statKey(p),style:p.style||'',pid:p.pid,name:p.name,kind:p.kind==='cpu'?'cpu':'human',chips:p.chips,bet:p.bet,total:p.total,folded:p.folded,allin:p.allin,acted:p.acted,actedBet:p.actedBet,
       out:p.out,kicked:p.kicked,waitBB:p.waitBB,missedBB:p.missedBB,shown:p.shown,mucked:p.mucked,lastAction:p.lastAction,won:p.won,bestName:p.best&&(p.shown||G.tabled)?p.best.name:'',rebuys:p.rebuys,lastRebuy:p.lastRebuy,...eqOf(p),ante:p.ante||0,start:p.start||0,place:p.place||0,bustHand:p.bustHand||0,bustLv:p.bustLv||0,
       show:p.hand.length&&!p.out&&(p.shown||(!p.folded&&(G.tabled||spect)))?p.hand.map(key):(spect&&p.hand.length?p.hand.map(key):null)}))};
@@ -3498,6 +3568,7 @@ function doAction(t,a){
 function cardHTML(c,V,cls='',style=''){
   if(!c)return`<div class="card slot ${cls}"></div>`;
   const o=typeof c==='string'?dec(c):c;const k=key(o);
+  if(o.s==='x')return`<div class="card ncard ${cls}" ${style?`style="${style}"`:''}><span class="nco">OPEN</span></div>`; // チップだけ：場に開いた本物のカード（中身はアプリにない）
   const win=V&&V.winCards&&V.winCards.includes(k);
   return`<div class="card s-${o.s} ${o.s==='h'||o.s==='d'?'red':''} ${win?'win':''} ${cls}" ${style?`style="${style}"`:''}><span class="r">${RL(o.r)}</span><span class="s">${SUIT[o.s]}</span><span class="c">${SUIT[o.s]}</span></div>`;
 }
@@ -3591,6 +3662,7 @@ function meHTML(V,i){
     else if(cs[0].r===cs[1].r)hint='ポケットペア';
     else if(cs[0].s===cs[1].s)hint='スーテッド';
   }else if(p.out)hint=p.kicked?'退席中':p.waitBB&&p.chips>0?'BBが回ってきたら配られます':'脱落しました';
+  else if(V.noCards&&V.handNo>0&&!p.folded){hole=backHTML('lg')+backHTML('lg');hint='手札は手元のカードで'}
   else if(APP.role==='player'&&V.handNo>0&&!p.folded){hole=backHTML('lg')+backHTML('lg');hint='手札を受け取っています…'}
   if(V.phase==='done'&&p.won>0)hint=`+${fmt(p.won)} 獲得！${p.bestName?` ${esc(p.bestName)}`:''}`;
   return`<div class="me ${i===V.cur&&V.phase==='play'?'cur':''}" data-j="${i}">
@@ -3637,7 +3709,23 @@ function nextBtnHTML(V,i){
   if(APP.nextSent===V.handNo)return'<div class="status" style="grid-column:1/-1">次のハンドを頼みました…</div>';
   return`<button class="abtn wide" id="next">次のハンドへ${cd}</button>`;
 }
+/* チップだけのショーダウン：ポットごとに勝った人を選ぶ（ホストだけが押せる。ほかの人には選んでいる様子が見える） */
+/* チップだけのときの案内（下の操作欄の上に出す） */
+function ncGuide(V){
+  if(!V.noCards||V.phase!=='play'||V.pick)return'';
+  const t={preflop:'手札を2枚ずつ配ってください',flop:'フロップ：場のカードを3枚開いてください',turn:'ターン：場のカードを1枚開いてください（4枚目）',river:'リバー：場のカードを1枚開いてください（5枚目）'}[V.street];
+  return t?`<div class="ncguide"><b>${STREET_JP[V.street]||''}</b>${t.replace(/^[^：]*：/,'')}</div>`:'';
+}
+function pickHTML(V){
+  const pk=V.pick,host=APP.role!=='player',all=pk.pots.every(q=>q.w.length);
+  const pots=pk.pots.map((q,k)=>`<div class="pk-pot"><div class="pk-h"><b>${esc(q.label)}</b><span class="num">${fmt(q.a)}</span><small>${q.el.length}人で勝負</small></div><div class="pk-ns">${q.el.map(j=>`<button class="pk-n" ${host?`data-pick="${k}:${j}"`:'disabled'} aria-pressed="${q.w.includes(j)}">${esc((V.players[j]||{}).name||'')}</button>`).join('')}</div></div>`).join('');
+  const head=V.tabled?'残りの場のカードを全部開いて、手札を見せ合ってください':'手札を見せ合ってください';
+  return`<div class="ncguide"><b>ショーダウン</b>${head}</div><div class="status">${host?'勝った人を押してください（引き分けなら2人以上）':'ホストが勝った人を選んでいます…'}</div>
+    <div class="pick">${pots}</div>
+    ${host?`<div class="actions"><button class="abtn wide" id="pick-ok" ${all?'':'disabled'}>${all?'この内容でチップを配る':'勝った人を選んでください'}</button></div>`:''}`;
+}
 function dockHTML(V,i){
+  if(V.pick&&V.phase==='play')return pickHTML(V);
   const showBtns=showButtonsHTML(V,i);
   const host=APP.role==='host',player=APP.role==='player';
   const alive=V.players.filter(p=>p.chips>0&&!p.kicked).length;
@@ -3656,7 +3744,7 @@ function dockHTML(V,i){
   }
   if(V.phase==='done'){
     const prs=V.potResults&&V.potResults.length?V.potResults:V.players.filter(p=>p.won>0).map(w=>({label:'ポット',amount:w.won,winners:[w.name],hand:w.bestName}));
-    return`${isOval(V)?'':sdHandsHTML(V,i)}<div class="results">${prs.map(r=>`<div class="w"><span class="plabel">${esc(r.label)} ${fmt(r.amount)}</span> → <b>${r.winners.map(esc).join('・')}</b>${r.split?'（分配）':''} <span class="rh">· ${r.fold?'全員フォールド':esc(r.hand||'')}</span></div>`).join('')}</div>
+    return`${isOval(V)?'':sdHandsHTML(V,i)}<div class="results">${prs.map(r=>`<div class="w"><span class="plabel">${esc(r.label)} ${fmt(r.amount)}</span> → <b>${r.winners.map(esc).join('・')}</b>${r.split?'（分配）':''}${r.fold||r.hand?` <span class="rh">· ${r.fold?'全員フォールド':esc(r.hand)}</span>`:''}</div>`).join('')}</div>
       <div class="actions">${rbs}${showBtns}${nextBtnHTML(V,i)}</div>`;
   }
   const p=V.cur>=0?V.players[V.cur]:null;
@@ -3673,7 +3761,7 @@ function dockHTML(V,i){
   if(mine)status=toCall>0?`<b>あなたの番</b> · コールに ${fmt(toCall)}`:'<b>あなたの番</b> · チェックできます';
   const callLabel=!mine?'コール':toCall===0?'チェック':callAmt>=me.chips?'オールイン':'コール';
   const hostSkip=host&&p&&G&&G.players[V.cur].kind==='remote';
-  return`${isOval(V)?'':sdHandsHTML(V,i)}<div class="status">${status}</div>
+  return`${isOval(V)?'':sdHandsHTML(V,i)}${ncGuide(V)}<div class="status">${status}</div>
     <div class="actions">
       <button class="abtn fold" id="a-fold" ${mine&&toCall>0?'':'disabled'}>${ICON.spade}<span class="al">フォールド<em>FOLD</em></span></button>
       <button class="abtn call" id="a-call" ${mine?'':'disabled'}>${ICON.coins}<span class="al">${callLabel}${mine&&callAmt>0?`<small>${fmt(callAmt)}</small>`:''}<em>${mine&&toCall===0?'CHECK':'CALL'}</em></span></button>
@@ -3811,7 +3899,7 @@ function sheetHTML(V,i){
       <h3>設定</h3>
       ${prefsRowsHTML()}
       ${V.tour?`<div class="plain setrow blinds"><span>トーナメント<small>レベル${V.tour.lv+1}　${fmt(V.sb)}/${fmt(V.bb)}${V.tour.ante?`・アンティ ${fmt(V.tour.ante)}`:''}<br>次：${fmt(V.tour.next.sb)}/${fmt(V.tour.next.bb)}${V.tour.next.ante?`・アンティ ${fmt(V.tour.next.ante)}`:''}（${TOUR_SPEED[V.tour.speed]||''}・${V.tour.lvMin}分ごと）</small></span>${APP.role!=='player'&&G&&G.tour&&V.status!=='over'?`<span class="bbtns"><button id="tpause">${V.tour.paused?'再開':'一時停止'}</button></span>`:''}</div>`:''}
-      ${APP.role!=='local'&&V.status!=='over'?`<div class="plain setrow blinds peekrow"><span>観戦者に手札を見せる<small>${V.nextPeek?`次のハンドから：${PEEK_TXT[V.nextPeek]}`:`いま：${PEEK_TXT[peekMode(V)]}`}</small></span>${APP.role==='host'?`<span class="bbtns">${Object.entries(PEEK_TXT).map(([k,t])=>`<button data-peek="${k}" aria-pressed="${(V.nextPeek||peekMode(V))===k}">${k==='off'?'見せない':k==='after'?'ハンド後':'リアルタイム'}</button>`).join('')}</span>`:''}</div>`:''}
+      ${APP.role!=='local'&&V.status!=='over'&&!V.noCards?`<div class="plain setrow blinds peekrow"><span>観戦者に手札を見せる<small>${V.nextPeek?`次のハンドから：${PEEK_TXT[V.nextPeek]}`:`いま：${PEEK_TXT[peekMode(V)]}`}</small></span>${APP.role==='host'?`<span class="bbtns">${Object.entries(PEEK_TXT).map(([k,t])=>`<button data-peek="${k}" aria-pressed="${(V.nextPeek||peekMode(V))===k}">${k==='off'?'見せない':k==='after'?'ハンド後':'リアルタイム'}</button>`).join('')}</span>`:''}</div>`:''}
       ${APP.role!=='local'&&V.status!=='over'?`<div class="plain setrow blinds autorow"><span>次のハンドを自動で配る<small>いま：${autoSec(V.settings||(G&&G.cfg))?autoSec(V.settings||(G&&G.cfg))+'秒後':'オフ'}</small></span>${APP.role==='host'?`<span class="bbtns">${[0,3,5,8].map(k=>`<button data-auto="${k}" aria-pressed="${autoSec(G.cfg)===k}">${k?k+'秒':'オフ'}</button>`).join('')}</span>`:''}</div>`:''}
       ${APP.role!=='player'&&G&&!G.tour&&V.status!=='over'?`<div class="plain setrow blinds"><span>ブラインド<small>${G.nextBlinds?`次のハンドから ${fmt(G.nextBlinds.sb)}/${fmt(G.nextBlinds.bb)}`:`いま ${fmt(G.sb)}/${fmt(G.bb)}`}</small></span><span class="bbtns"><button data-bl="0.5" ${(G.nextBlinds||G).sb<=1?'disabled':''}>半分</button><button data-bl="2">2倍</button></span></div>`:''}
       ${APP.role!=='local'?`<h3>合言葉</h3><div style="text-align:center;font-weight:700;-webkit-user-select:text;user-select:text">${esc(APP.pass)}</div>`:''}
@@ -3874,21 +3962,36 @@ function myReview(V,i){
   const r=G&&G.review&&G.review[V.players[i].pid];
   return r&&V.lastHand&&r.h===V.lastHand.no?r:null;
 }
+/* 判断の評価 S〜E（0〜5）。コール：勝率−必要勝率、フォールド：その逆、レイズ：勝率で決める。チェックなど評価しないものは -1 */
+const RV_RK=['S','A','B','C','D','E'];
+function rvRank(e){
+  const step=(v,th)=>{const k=th.findIndex(x=>v>=x);return k<0?5:k};
+  if(e.k==='call')return step(e.eq-e.odds,[20,10,0,-5,-15]);
+  if(e.k==='fold')return step(e.odds-e.eq,[20,10,0,-5,-15]);
+  if(e.k==='raise')return step(e.eq,[65,55,45,35,25]);
+  return -1;
+}
+/* C〜E の判断にだけ付ける解説 */
+function rvWhy(e,k){
+  const bad=k>=4;
+  if(e.k==='call')return`勝率${e.eq}%に対して、コールに必要なのは${e.odds}%。`+(bad?'勝つ見込みが足りないコールで、続けると損になります。フォールドが無難でした。':'わずかに足りないコールです。迷ったらフォールドも考えましょう。');
+  if(e.k==='fold')return`コールしていたら勝率${e.eq}%で、必要なのは${e.odds}%。`+(bad?'コールすれば得をする場面でした。降りるのは早すぎたかもしれません。':'コールしても少し得だった場面です。');
+  if(e.k==='raise')return`勝率${e.eq}%でのレイズ。`+(bad?'相手が降りないと負けやすい手です。ブラフにするなら、回数を絞りましょう。':'強い手とは言えません。相手に呼ばれると苦しくなります。');
+  return'';
+}
 function reviewHTML(V,i){
   const L=V.lastHand,rv=myReview(V,i);
   const by=s=>L.acts.filter(a=>a.s===s);
-  const verdict=e=>{
-    if(!e.odds)return e.k==='raise'?'':'';
-    if(e.k==='fold')return e.eq>=e.odds+5?'<i class="vd warn">コールも有力</i>':'<i class="vd ok">妥当</i>';
-    if(e.k==='call')return e.eq>=e.odds?'<i class="vd ok">妥当</i>':'<i class="vd warn">少し厳しい</i>';
-    return'';
-  };
+  const ranks=rv?rv.list.map(rvRank):[],worst=Math.max(-1,...ranks);
+  const badge=k=>k<0?'':`<i class="rk rk-${RV_RK[k]}">${RV_RK[k]}</i>`;
   return`<div class="scrim" id="scrim"><div class="sheet" role="dialog" aria-label="直前のハンド">
     <div class="grab"></div>
     <h3>ハンド #${L.no} の振り返り</h3>
     ${L.board.length?`<div class="rv-board">${L.board.map(c=>cardHTML(c,null)).join('')}</div>`:''}
     ${rv?`<div class="rv-sec"><b>あなたの手札</b><div class="rv-cards">${rv.c.map(c=>cardHTML(c,null)).join('')}</div></div>
-    ${rv.list.length?`<div class="rv-sec"><b>あなたの判断</b>${rv.list.map(e=>`<div class="rv-row"><span>${STREET_JP[e.s]} ${esc(e.t)}</span><span class="num">勝率 ${e.eq}%${e.odds?` / 必要 ${e.odds}%`:''}</span>${verdict(e)}</div>`).join('')}
+    ${rv.list.length?`<div class="rv-sec"><b>あなたの判断</b>
+    ${worst>=0?`<div class="rv-total">このハンドの評価 ${badge(worst)}${worst<3?'<span>見直すところはありません</span>':''}</div>`:''}
+    ${rv.list.map((e,k)=>`<div class="rv-row"><span>${STREET_JP[e.s]} ${esc(e.t)}</span><span class="num">勝率 ${e.eq}%${e.odds?` / 必要 ${e.odds}%`:''}</span>${badge(ranks[k])}</div>${ranks[k]>=3?`<p class="rv-why">${rvWhy(e,ranks[k])}</p>`:''}`).join('')}
     <p class="note">勝率は、相手のアクションから持っていそうな手を読んだ推定です。必要勝率は、コールが損にならない最低ラインです。</p></div>`:''}`:''}
     ${(L.shown||[]).length?`<div class="rv-sec"><b>公開された手札</b>${L.shown.map(s=>`<div class="rv-row"><span>${esc(s.n)}</span><span class="rv-cards">${s.c.map(c=>cardHTML(c,null)).join('')}</span><span>${esc(s.h)}</span></div>`).join('')}</div>`:''}
     <div class="rv-sec"><b>アクション</b>${['preflop','flop','turn','river'].filter(s=>by(s).length).map(s=>`<div class="rv-st"><em>${STREET_JP[s]}</em>${by(s).map(a=>`<span>${esc(a.n)}: ${esc(a.t)}</span>`).join('')}</div>`).join('')}</div>
@@ -4124,6 +4227,7 @@ function heroHTML(V,i){
     else if(cs[0].r===cs[1].r)hint='ポケットペア';
     else if(cs[0].s===cs[1].s)hint='スーテッド';
   }else if(p.out)hint=p.kicked?'退席中':p.waitBB&&p.chips>0?'BB待ち':'脱落';
+  else if(V.noCards&&V.handNo>0&&!p.folded){hole=backHTML()+backHTML()}
   else if(APP.role==='player'&&V.handNo>0&&!p.folded){hole=backHTML()+backHTML();hint='受け取り中…'}
   const pl=positionsOf(V)[i];
   const act=hint||(p.lastAction&&V.phase==='play'&&!/^(SB|BB) /.test(p.lastAction)?esc(p.lastAction):'');
@@ -4220,7 +4324,10 @@ function v3Suit(x,s,cx,cy,h){
 function v3CardTex(k){
   if(V3.tex[k])return V3.tex[k];
   const c=document.createElement('canvas');c.width=256;c.height=360;const x=c.getContext('2d');
-  if(k==='back'){
+  if(k==='open'){ // チップだけ：場に開いた本物のカード（中身はアプリにない）
+    const g=x.createLinearGradient(0,0,0,360);g.addColorStop(0,'#fff');g.addColorStop(1,'#ecebe5');x.fillStyle=g;x.fillRect(0,0,256,360);
+    x.fillStyle='#b9b4a6';x.font='700 44px "Arial Black",sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText('OPEN',128,180);
+  }else if(k==='back'){
     x.fillStyle='#fff';x.fillRect(0,0,256,360);x.fillStyle='#c4161d';x.fillRect(14,14,228,332);
     x.strokeStyle='rgba(255,255,255,.35)';x.lineWidth=5;for(let i=-360;i<360;i+=26){x.beginPath();x.moveTo(14+i,14);x.lineTo(14+i+332,346);x.stroke();x.beginPath();x.moveTo(14+i+332,14);x.lineTo(14+i,346);x.stroke()}
     x.strokeStyle='#fff';x.lineWidth=11;x.beginPath();x.arc(128,180,52,0,Math.PI*2);x.stroke();
@@ -4491,7 +4598,7 @@ function v3Sync(V,seatPos,W,H){
   o.board.forEach((m,k)=>{
     const c=V.board[k];if(!c)return;
     const key=ck(c);
-    m.material[2].map=v3CardTex(key);m.material[2].needsUpdate=true;m.scale.setScalar(V3.bsc||1);
+    m.material[2].map=v3CardTex(key.endsWith('x')?'open':key);m.material[2].needsUpdate=true;m.scale.setScalar(V3.bsc||1); // チップだけのときは中身のない札（裏の絵）
     if(m.visible&&!m.userData.going&&sameHand&&(P.board||[])[k]===key){if(!anim(m)){m.position.copy(fin(k));m.rotation.set(V3.btilt||0,0,0)}return}
     m.userData.going=false;m.visible=true;
     if(reduce||!sameHand){m.position.copy(fin(k));m.rotation.set(V3.btilt||0,0,0)}
@@ -5310,6 +5417,8 @@ function bindGame(V,i){
   const scrim=$('#scrim');
   if(scrim)scrim.onclick=e=>{if(e.target===scrim){APP.sheet=null;render()}};
   on('#reveal',()=>{G.phase='play';G.reveal=G.cur;buzz(25);render()});
+  $$('[data-pick]').forEach(b=>b.onclick=()=>{if(APP.role==='player'||!G)return;const [k,j]=b.dataset.pick.split(':').map(Number);buzz(8);pickToggle(k,j)});
+  on('#pick-ok',()=>{if(APP.role==='player'||!G)return;buzz(20);pickDone()});
   on('#next',()=>{
     if(APP.role!=='player'){newHand();return}
     const S=APP.S;if(!S)return;const hn=S.handNo;APP.nextSent=hn;buzz(12);
