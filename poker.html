@@ -883,19 +883,25 @@ html[data-scr="home"] #bgx{background:var(--a-stacks) left -24px bottom -14px/cl
 .oseat.hero .hole .card.deal{animation:dealme .5s cubic-bezier(.2,.8,.3,1.15) both;animation-delay:var(--d,0s)}
 
 .oseat.hero .oact{font-size:.68rem}
-/* オールイン演出：勝率の数字とバー（金＝単独で勝つ確率、しま＝引き分け、緑＝いちばん有利な人） */
-.oseat.haseq .oact{overflow:visible;max-width:none;min-height:0}
-.oeq{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:70px;padding:2px 5px 3px;border-radius:7px;background:rgba(0,0,0,.72);border:1.5px solid #000;box-shadow:0 2px 0 #000}
-.eqtx{display:flex;gap:4px;align-items:baseline;white-space:nowrap;line-height:1.1}
-.eqv{font-size:.66rem;font-weight:900;color:#fff}
-.eqt{font-size:.54rem;color:#cfd8dc}
-.eqbar{display:flex;width:100%;height:6px;border-radius:3px;background:#3a3a3a;overflow:hidden}
-.eqbar i{display:block;height:100%}
-.eqbar .w{background:linear-gradient(#ffe680,#f2b300)}
-.eqbar .t{background:repeating-linear-gradient(45deg,#c9d3d8 0 3px,#7c8c94 3px 6px)}
-.oeq.lead{border-color:#1fbf68}
-.oeq.lead .eqbar .w{background:linear-gradient(#8ff5b8,#1fbf68)}
-.oseat.hero .eqv{font-size:.74rem}
+/* オールイン対決：場のカードのすぐ上に出す1本の棒グラフ。大きさは em で、placeDuel() が font-size と場所を決める */
+.duel{position:absolute;left:50%;transform:translateX(-50%);z-index:6;pointer-events:none;color:#fff;line-height:1.2;text-align:center}
+.dhd{display:flex;align-items:center;justify-content:center;gap:.5em;margin-bottom:.25em;white-space:nowrap}
+.dtag{padding:.08em .7em;border:.14em solid #000;border-radius:.5em;background:#c8202a;font-size:.86em;font-weight:900}
+.duel.rv .dtag{font-size:1.3em;background:#1fbf68;text-shadow:0 .08em 0 #000}
+.duel.wn .dtag{font-size:1.05em;background:#ffc91f;color:#1a1200}
+.dpot{font-family:var(--f-num);font-size:1em;text-shadow:0 0 .3em #000,0 .08em 0 #000}.dpot small{color:#ffd23f;margin-right:.3em}
+.dou{display:inline-block;margin-bottom:.25em;padding:.1em .7em;border-radius:1em;background:rgba(0,0,0,.78);font-size:.82em;font-weight:800;color:#ffd23f;white-space:nowrap}
+.dou em{font-style:normal;color:#fff}
+/* 色は人ごと（--c。席の下の札と同じ色）、しまは引き分け */
+.dbar{display:flex;height:2em;border:.16em solid #000;border-radius:.6em;overflow:hidden;background:#49423c;box-shadow:0 0 0 .1em #d9b25c,0 .25em .8em rgba(0,0,0,.55)}
+.duel.rv .dbar{box-shadow:0 0 0 .16em #29e07c,0 0 1.4em .3em rgba(41,224,124,.75)}
+.duel.wn .dbar{box-shadow:0 0 0 .16em #ffd23f,0 0 1.4em .3em rgba(255,210,63,.75)}
+.dbar i{display:flex;align-items:center;justify-content:center;gap:.35em;flex:none;min-width:0;height:100%;overflow:hidden;background:linear-gradient(rgba(255,255,255,.28),transparent 55%) var(--c);box-shadow:inset -.1em 0 0 rgba(0,0,0,.55);font-style:normal;text-shadow:0 .08em .1em #000,0 0 .2em #000;white-space:nowrap}
+.dbar i b{font-family:var(--f-num);font-weight:400;font-size:1.1em}.dbar i span{font-size:.8em;font-weight:800;overflow:hidden;text-overflow:ellipsis}
+.dbar i.t{background:repeating-linear-gradient(45deg,#c9d3d8 0 .3em,#7c8c94 .3em .6em)}
+#app.duelon .oseat .dcol{display:inline-block;padding:0 .7em;border-radius:1em;background:var(--c);color:#fff;font-weight:800;text-shadow:0 1px 2px #000}
+#app.oval.duelon[data-screen="game"] .opps .oseat.folded{opacity:.4}
+html body #app#app.duelon .mid .pot.potd{visibility:hidden} /* 2DのPOTの場所に棒グラフを出す（額は棒グラフの上に書く） */
 /* 溜め：次にめくるカードの置き場所が光る。リバーは速く強く */
 .board .card.slot.hold{position:relative}
 .board .card.slot.hold::after{content:'';position:absolute;inset:-2px;border-radius:inherit;animation:roHold 1s ease-in-out infinite;pointer-events:none}
@@ -3634,7 +3640,6 @@ function seatHTML(p,i,V){
   const won=p.won>0&&V.phase==='done';
   const cls=['seat',i===V.cur?'cur':'',p.folded&&!p.out?'folded':'',p.out?'out':'',won?'winner':''].join(' ');
   let line=esc(p.lastAction);
-  if(isOval(V)&&V.tabled&&V.phase==='play'&&p.eq!=null&&!p.folded)line=`勝率 ${p.eq}%`;
   if(V.showdown&&p.bestName&&!p.folded)line+=` ${esc(p.bestName)}`;
   const bet=p.bet>0&&V.phase!=='done'?`<span class="betchip">${chipI(p.bet)}${fmt(p.bet)}</span>`:'';
   return`<div class="${cls}" data-j="${i}">
@@ -4149,11 +4154,103 @@ setInterval(()=>{
 },250);
 setInterval(()=>{const el=document.getElementById('autocd');if(!el)return;const tx=String(autoLeftS(curView()));if(el.textContent!==tx)el.textContent=tx},250);
 const pctTxt=x=>x<=0?'0%':x<.005?'1%未満':x>.995&&x<1?'99%':Math.round(x*100)+'%';
-/* 勝率の数字とバー。金色＝単独で勝つ確率、しま模様＝引き分けの確率。いちばん勝率が高い人は緑 */
-function eqBarHTML(V,p){
-  if(!V.tabled||V.phase!=='play'||V.showdown||p.folded||p.out||p.eqW==null)return'';
-  const top=Math.max(...V.players.filter(q=>q.eqW!=null).map(q=>q.eqW));
-  return`<span class="oeq ${p.eqW===top&&p.eqW>0?'lead':''}" data-pid="${esc(p.pid)}" data-w="${p.eqW}" data-t="${p.eqT}"><span class="eqtx"><b class="eqv">勝率 ${pctTxt(p.eqW)}</b>${p.eqT>0?`<small class="eqt">引分 ${pctTxt(p.eqT)}</small>`:''}</span><span class="eqbar"><i class="w" style="width:${(p.eqW*100).toFixed(1)}%"></i><i class="t" style="width:${(p.eqT*100).toFixed(1)}%"></i></span></span>`;
+/* ---------- オールイン対決の棒グラフ ----------
+   全員の勝率を、場のカードのすぐ上の1本の棒にまとめて出す。何人でも同じ形。最後の1枚の前だけ、逆転カードも1行で出す。使うのは、もう全員に見えているカード（開いた手札と場のカード）と、送られてきた勝率だけ。
+   逆転カードは各端末で計算する（「まだ出ていないカード」を送らない決まりを守るため。降りた人のカードは知らないものとして数える＝勝率と同じ） */
+/* 勝率（取り分）が一番高い人。ほぼ同じ（2%未満の差）なら「一番はいない」 */
+function duelTop(h){
+  const a=Object.entries(h||{}).sort((x,y)=>y[1]-x[1]);
+  return a.length>1&&a[0][1]-a[1][1]>=.02?+a[0][0]:-1;
+}
+/* あと1枚のときの逆転カード。hands＝[{id,c:[カード2枚]}]、board＝場の4枚。返り値：win[id]＝その人が1人で勝つカード、tie[id]＝引き分けで分け合うカード */
+function riverOuts(hands,board){
+  const hs=hands.map(h=>({id:h.id,c:h.c.map(dec)})),bd=board.slice(0,4).map(dec),used=new Set(hs.flatMap(h=>h.c).concat(bd).map(key));
+  const win={},tie={};hs.forEach(h=>{win[h.id]=[];tie[h.id]=[]});
+  newDeck().forEach(c=>{
+    const k=key(c);if(used.has(k))return;
+    const sc=hs.map(h=>score7(h.c.concat(bd,[c])));let m=[0];
+    for(let i=1;i<sc.length;i++){const d=cmp(sc[i],sc[m[0]]);if(d>0)m=[i];else if(!d)m.push(i)}
+    m.forEach(i=>(m.length>1?tie:win)[hs[i].id].push(k));
+  });
+  return{win,tie};
+}
+/* 逆転カードのまとめ方：同じマークが5枚以上あればマークで、残りは数字で。[{s:'h',n:9},{r:12,n:3},{c:'5s',n:1}] */
+function groupOuts(list){
+  const out=[];let rest=list.map(dec);
+  for(const s of 'shdc'){const a=rest.filter(c=>c.s===s);if(a.length>=5){out.push({s,n:a.length});rest=rest.filter(c=>c.s!==s)}}
+  for(let r=14;r>=2;r--){const a=rest.filter(c=>c.r===r);if(a.length>1)out.push({r,n:a.length});else if(a.length)out.push({c:key(a[0]),n:1})}
+  return out;
+}
+/* いま画面に出す内容。カードがめくれ終わるまでは前の内容のまま（結果が先にわからないように） */
+function duelState(V){
+  const r=V.ro;
+  if(!r||!V.tabled||V.phase!=='play'||!isOval(V)){APP.duel=null;return null}
+  const live=V.players.map((p,j)=>({p,j})).filter(({p})=>!p.out&&!p.folded);
+  if(live.length<2||live.some(({p})=>!p.show)){APP.duel=null;return null}
+  const bl=V.board.length,now=performance.now(),A=APP.bAnim,wait=A?Math.max(0,(A.to-A.from===3?1420:800)-(now-A.t0)):0;
+  let D=APP.duel;if(!D||D.hand!==V.handNo)D=APP.duel={hand:V.handNo,bl:-1,w:null,top:-1,rv:false,prev:null,t0:now};
+  const award=r.st==='award',eqH=r.eqH||{},ready=eqH[bl]&&live.every(({p})=>p.eqW!=null);
+  if(ready&&D.bl!==bl){
+    if(wait>0&&D.w){clearTimeout(APP.duelT);APP.duelT=setTimeout(()=>{if(APP.screen==='game')render()},wait+20)}
+    else{
+      const first=!D.w,top=duelTop(eqH[bl]),pb=bl===3?0:bl-1,old=eqH[pb]?duelTop(eqH[pb]):-1;
+      D.prev=D.w;D.w=Object.fromEntries(live.map(({p,j})=>[j,[p.eqW,p.eqT]]));D.bl=bl;D.top=top;D.t0=now;
+      D.rv=bl>=3&&top>=0&&old>=0&&top!==old;
+      D.outs=null;
+      if(bl>=4){
+        const o=riverOuts(live.map(({p,j})=>({id:j,c:p.show})),V.board),t4=duelTop(eqH[4]);
+        D.outs={...o,top:t4,hit:bl===5&&D.rv};
+      }
+      if(D.rv&&!first){clip('impact',.6);buzz([30,40,30])}
+    }
+  }
+  return{D,live,award,r};
+}
+const DUEL_C=['#2f7de0','#e0457b','#f08a24','#8a5cf0','#18a999','#c9a400','#d2452f','#5b8c2a','#7a8794']; // 席の番号ごとの色（棒グラフと席の下の札で同じ色）
+const cTxt=c=>{const o=dec(c);return RL(o.r)+SUIT[o.s]};
+const dGroupTxt=g=>g.c?cTxt(g.c):(g.s?SUIT[g.s]:RL(g.r))+'×'+g.n;
+/* 対決中の席の下の札を、棒グラフと同じ色にする */
+const duelTag=(i,tx)=>APP.duelS&&tx&&APP.duelS.live.some(q=>q.j===i)?`<span class="dcol" style="--c:${DUEL_C[i%9]}">${tx}</span>`:tx;
+function duelHTML(V){
+  const S=APP.duelS;if(!S)return'';
+  const{D,live,award,r}=S,P=V.players,rv=D.rv&&D.bl===V.board.length&&(r.st==='deal'||r.st==='hold'&&r.next!=='river'),O=D.outs;
+  const q=award&&r.k>=0&&r.pots&&r.pots[r.k],nm=j=>esc([...P[j].name].slice(0,7).join(''));
+  const tag=award?(q?`${q.w.length>1?'引き分け':'WIN'} ${q.w.map(nm).join('・')}`:'ショーダウン'):rv?'逆転！':D.bl===4?'最後の1枚！':'オールイン対決';
+  // 並びは席の順のまま（境目だけが動く）。残りが引き分け
+  const w=j=>D.w?D.w[j][0]:0,sum=live.reduce((t,{j})=>t+w(j),0),tie=D.w?Math.max(0,1-sum):0;
+  const bar=live.map(({p,j})=>`<i data-d="${j}" style="--c:${DUEL_C[j%9]};width:${(w(j)*100).toFixed(2)}%">${w(j)>=.3?`<span>${esc(p.name)}</span>`:''}${w(j)>=.1?`<b>${pctTxt(w(j))}</b>`:''}</i>`).join('')+(tie>.0005?`<i class="t" data-d="t" style="width:${(tie*100).toFixed(2)}%">${tie>=.16?'<span>引分</span>':''}</i>`:'');
+  // 最後の1枚の前だけ：逆転カード（負けている人のうち、枚数が多い2人まで）
+  let out='';
+  if(O&&!award&&D.bl===4){
+    const a=live.map(x=>x.j).filter(j=>j!==O.top&&O.win[j].length).sort((x,y)=>O.win[y].length-O.win[x].length);
+    const one=j=>{const l=O.win[j],g=groupOuts(l),m=l.length<=2?l.map(cTxt):g.slice(0,4).map(dGroupTxt);return`<em>${nm(j)}</em> ${O.top>=0?'逆転':'勝ち'}${l.length}枚${a.length>1?'':' '+m.join('・')+(l.length>2&&g.length>4?' ほか':'')}`};
+    out=`<div class="dou">${a.length?a.slice(0,2).map(one).join('　'):'逆転カードなし'}</div>`;
+  }else if(O&&O.hit&&rv)out=`<div class="dou">残り${O.win[D.top].length}枚から <em>${cTxt(V.board[4])}</em> を引いた！</div>`;
+  return`<div class="duel ${award?(q?'wn':''):rv?'rv':''}" id="duel"><div class="dhd"><span class="dtag">${tag}</span>${v3Active()?'':`<span class="dpot"><small>POT</small>${fmt(potV(V)-(award?P.reduce((t,p)=>t+(p.won||0),0):0))}</span>`}</div>${out}<div class="dbar">${bar}</div></div>`;
+}
+/* 置き場所：場のカードのすぐ上。幅は場のカードより少し広く。真ん中の席に届くときは小さくする */
+function placeDuel(){
+  const el=$('#duel'),mid=$('#app .mid');if(!el||!mid)return;
+  const m=mid.getBoundingClientRect(),W=mid.clientWidth,v3=$('#app').classList.contains('v3d')&&V3.BR,b=$('.mid .board').getBoundingClientRect();
+  const top=v3?V3.BR.t+24:b.top-m.top,bw=v3?V3.BR.r-V3.BR.l:b.width,w=Math.min(W*.94,Math.max(bw*1.12,Math.min(330,W*.86)));
+  el.style.width=w+'px';
+  let fs=Math.min(26,Math.max(14,w/24));el.style.fontSize=fs+'px';
+  const hd=w*.3,lim=Math.max(0,...[...document.querySelectorAll('#opps .oseat:not(.hero) .oplate')].map(e=>e.getBoundingClientRect()).filter(q=>q.right-m.left>W/2-hd&&q.left-m.left<W/2+hd&&q.bottom-m.top<top).map(q=>q.bottom-m.top));
+  for(let n=0;n<3&&el.offsetHeight>top-6-lim&&fs>12;n++){fs=Math.max(12,fs*(top-6-lim)/el.offsetHeight);el.style.fontSize=fs.toFixed(2)+'px'}
+  el.style.top=Math.max(0,top-el.offsetHeight-fs*.4)+'px';
+  // 対決中の人の手札・名札に棒がかかるときは、かからない長さまで縮める
+  const br=el.querySelector('.dbar').getBoundingClientRect(),cx=m.left+W/2;let half=w/2;
+  document.querySelectorAll('#opps .oseat:not(.hero):not(.folded):not(.out) :is(.oplate,.ocards .card)').forEach(e=>{const q=e.getBoundingClientRect();
+    if(q.width&&q.bottom>br.top+3&&q.top<br.bottom-3)half=Math.min(half,q.right<cx?cx-q.right-5:q.left>cx?q.left-cx-5:half)});
+  if(half<w/2)el.style.width=Math.max(170,half*2)+'px';
+}
+/* ボードの動き。画面は丸ごと描き直すので、「始まってからの時間」を見て続きから動かす */
+function duelFX(){
+  const S=APP.duelS,el=$('#duel');if(!S||!el||!S.D.w||RM.matches||!Element.prototype.animate)return;
+  const D=S.D,e=performance.now()-D.t0,go=(x,fr,o)=>{if(x&&e<o.duration){x.animate(fr,{easing:'cubic-bezier(.25,.8,.3,1)',...o}).currentTime=e}};
+  if(S.award)return;
+  el.querySelectorAll('[data-d]').forEach(i=>{const j=i.dataset.d,of=m=>!m?0:j==='t'?Math.max(0,1-Object.values(m).reduce((t,x)=>t+x[0],0)):m[j]?m[j][0]:0;go(i,[{width:of(D.prev)*100+'%'},{width:of(D.w)*100+'%'}],{duration:900})});
+  if(el.classList.contains('rv'))go(el.querySelector('.dtag'),[{transform:'scale(2.6) rotate(-10deg)',opacity:0},{transform:'none',opacity:1}],{duration:420,easing:'cubic-bezier(.2,.9,.3,1.3)'});
 }
 /* 描画のたびに呼ぶ。画面は丸ごと描き直すので、動きは「始まってからの時間」を覚えておき、描き直したあとも続きから動かす */
 function roFX(V){
@@ -4169,32 +4266,7 @@ function roFX(V){
       a.currentTime=now-H.t0;k++;
     });
   }
-  // 勝率バー：カードがめくれ終わってから、前の値から新しい値へ伸び縮みする。数字もそのときに変える
-  if(!APP.eqA||APP.eqHand!==V.handNo){APP.eqHand=V.handNo;APP.eqA={}}
-  const A=APP.eqA;
-  const ba=APP.bAnim,bLeft=ba?Math.max(0,(ba.to-ba.from===3?1420:800)-(now-ba.t0)):0;
-  const hLeft=H&&H.hand===V.handNo?Math.max(0,600-(now-H.t0)):0;
-  let swapAt=0;
-  $$('#app .oeq').forEach(el=>{
-    const pid=el.dataset.pid,w=+el.dataset.w,t=+el.dataset.t,tx=el.querySelector('.eqtx'),html=tx.innerHTML;
-    let a=A[pid];
-    if(!a||a.w!==w||a.t!==t){
-      const cur=a?eqNow(a,now):{w:0,t:0};
-      A[pid]=a={fw:cur.w,ft:cur.t,w,t,t0:now,delay:Math.max(bLeft,hLeft)+(a?0:150),dur:a?750:900,prev:a?a.html:'',html};
-    }
-    a.html=html;
-    const e=now-a.t0;
-    if(e<a.delay&&a.prev){tx.innerHTML=a.prev;swapAt=Math.max(swapAt,a.delay-e)}
-    if(e<a.delay+a.dur&&!RM.matches){
-      const o={duration:a.dur,delay:a.delay,easing:'cubic-bezier(.25,.8,.3,1)',fill:'backwards'};
-      const x1=el.querySelector('.eqbar .w').animate([{width:a.fw*100+'%'},{width:w*100+'%'}],o);x1.currentTime=e;
-      const x2=el.querySelector('.eqbar .t').animate([{width:a.ft*100+'%'},{width:t*100+'%'}],o);x2.currentTime=e;
-    }
-  });
-  clearTimeout(APP.eqSwapT);
-  if(swapAt)APP.eqSwapT=setTimeout(()=>{if(APP.screen==='game')render()},swapAt+20);
 }
-function eqNow(a,now){const x=Math.min(1,Math.max(0,(now-a.t0-a.delay)/a.dur)),e=1-Math.pow(1-x,3);return{w:a.fw+(a.w-a.fw)*e,t:a.ft+(a.t-a.ft)*e}}
 /* 楕円テーブルの席：カードを名札の上に重ね、名札にアイコン・名前・持ち点を出す */
 function oseatHTML(p,i,V){
   const pl=positionsOf(V)[i];
@@ -4202,14 +4274,12 @@ function oseatHTML(p,i,V){
   const sh=p.show||p.peek; // peek：観戦者に見せてもらえた手札
   if(!p.out&&(sh||(!p.folded&&!p.mucked))&&V.handNo>0&&(sh||p.total>0||p.acted||V.phase!=='over'))cards=sh?sh.map(c=>cardHTML(c,V)).join(''):backHTML()+backHTML();
   let line=esc(p.lastAction);
-  const eqb=eqBarHTML(V,p);
-  if(eqb)line=eqb;
-  else if(V.showdown&&p.bestName&&!p.folded)line=esc(p.bestName);
+  if(V.showdown&&p.bestName&&!p.folded)line=esc(p.bestName);
   const won=p.won>0&&(V.phase==='done'||roAwarding(V));
-  return`<div class="oseat ${i===V.cur&&V.phase==='play'?'cur':''} ${p.folded&&!p.out?'folded':''} ${p.out?'out':''} ${won?'winner':''} ${roPotNow(V,i)?'potnow':''} ${eqb?'haseq':''} ${p.show&&!p.folded?'open':''}" data-j="${i}">
+  return`<div class="oseat ${i===V.cur&&V.phase==='play'?'cur':''} ${p.folded&&!p.out?'folded':''} ${p.out?'out':''} ${won?'winner':''} ${roPotNow(V,i)?'potnow':''} ${p.show&&!p.folded?'open':''}" data-j="${i}">
     <div class="ocards">${cards}</div>
     <div class="oplate"><span class="oav">${SILHOUETTE}</span><span class="otx"><b>${chipLeader(V)===i?'<i class="ocrown in" title="チップリーダー"></i>':''}${esc(p.name)}</b><span class="ost">${pl?`<em class="opos">${pl==='BTN/SB'?'SB':pl} · </em>`:''}${fmt(p.chips)}</span></span>${pl?posBadge(pl):''}${isAway(p)&&!p.out?'<span class="tag away">不在</span>':''}${i===V.dealer&&!p.out?'<i class="odealer">D</i>':''}</div>
-    <div class="oact ${won?'win':''}">${won?`+${fmt(p.won)}`:line||'&nbsp;'}</div>
+    <div class="oact ${won?'win':''}">${won?`+${fmt(p.won)}`:duelTag(i,line)||'&nbsp;'}</div>
     ${p.bet>0&&V.phase!=='done'?`<div class="obet"><span class="stk">${chipI(5)}${chipI(25)}${chipI(p.bet)}</span>${fmt(p.bet)}</div>`:''}
   </div>`;
 }
@@ -4221,8 +4291,6 @@ function heroHTML(V,i){
     hole=cards.map((c,k)=>cardHTML(c,V,`${v3Active()?'lg ':''}${p.folded?'dim':''} ${anim?'deal':''}`,anim?`--d:${k*.12}s`:'')).join(''); // 3Dでは場のカードと同じ並び（左上に数字、右下に大きいマーク）
     const cs=cards.map(dec),bd=(V.board||[]).map(dec);
     if(p.folded)hint='フォールド中';
-    else if(eqBarHTML(V,p))hint=eqBarHTML(V,p);
-    else if(V.tabled&&V.phase==='play'&&!V.showdown)hint='勝率を計算中…';
     else if(bd.length>=3)hint=[best(cs.concat(bd)).name,...drawNames(cs,bd)].join('・');
     else if(cs[0].r===cs[1].r)hint='ポケットペア';
     else if(cs[0].s===cs[1].s)hint='スーテッド';
@@ -4232,10 +4300,10 @@ function heroHTML(V,i){
   const pl=positionsOf(V)[i];
   const act=hint||(p.lastAction&&V.phase==='play'&&!/^(SB|BB) /.test(p.lastAction)?esc(p.lastAction):'');
   const bet=p.bet>0&&V.phase!=='done'?`<span class="betchip">${chipI(p.bet)}${fmt(p.bet)}</span>`:'';
-  return`<div class="oseat hero ${i===V.cur&&V.phase==='play'?'cur':''} ${p.folded&&!p.out?'folded':''} ${p.won>0&&(V.phase==='done'||roAwarding(V))?'winner':''} ${roPotNow(V,i)?'potnow':''} ${eqBarHTML(V,p)?'haseq':''}" data-j="${i}">
+  return`<div class="oseat hero ${i===V.cur&&V.phase==='play'?'cur':''} ${p.folded&&!p.out?'folded':''} ${p.won>0&&(V.phase==='done'||roAwarding(V))?'winner':''} ${roPotNow(V,i)?'potnow':''} " data-j="${i}">
     <div class="hole">${hole}</div>
     <div class="oplate"><span class="oav">${SILHOUETTE}</span><span class="otx"><b>${chipLeader(V)===i?'<i class="ocrown in" title="チップリーダー"></i>':''}${esc(p.name)}</b><span class="ost">${fmt(p.chips)}</span></span>${pl?posBadge(pl):''}${i===V.dealer&&!p.out?'<i class="odealer">D</i>':''}</div>
-    <div class="oact">${act||'&nbsp;'}</div>
+    <div class="oact">${duelTag(i,act)||'&nbsp;'}</div>
     ${p.bet>0&&V.phase!=='done'?`<div class="obet"><span class="stk">${chipI(5)}${chipI(25)}${chipI(p.bet)}</span>${fmt(p.bet)}</div>`:''}
   </div>`;
 }
@@ -4804,7 +4872,7 @@ function layout3D(){
   v3CardPose();
   // 場のカード5枚が画面で占める範囲（賭けたチップの札がかからないように使う）
   const bw=V3.bsp*2+.38*V3.bsc,bz=Math.cos(V3.btilt)*.53*V3.bsc,by=.06+Math.sin(V3.btilt)*1.06*V3.bsc,bq=[[-bw,by,V3_BZ-bz],[bw,by,V3_BZ-bz],[-bw,.06,V3_BZ+bz],[bw,.06,V3_BZ+bz]].map(([x,y,z])=>v3Project(new THREE.Vector3(x,y,z),W,H));
-  const BR={l:Math.min(...bq.map(q=>q[0]))-4,r:Math.max(...bq.map(q=>q[0]))+4,t:Math.min(...bq.map(q=>q[1]))-24,b:Math.max(...bq.map(q=>q[1]))+4};
+  const BR={l:Math.min(...bq.map(q=>q[0]))-4,r:Math.max(...bq.map(q=>q[0]))+4,t:Math.min(...bq.map(q=>q[1]))-24,b:Math.max(...bq.map(q=>q[1]))+4};V3.BR=BR;
   const seatPos={};const hj=hero?+hero.dataset.j:-1;
   seats.forEach((s,k)=>{
     const j=+s.dataset.j,[x,y]=fit.pts[k],k2=fit.sc[k];
@@ -4828,6 +4896,7 @@ function layout3D(){
   const potR=[px-48,py-44,px+48,py+14];
   // 賭けたチップ（とその下の金額の札）：名札の位置からテーブルの真ん中へ向かう線の上、名札のすぐ前。場のカード・名札・POTにかかるときは、線の上で前後にずらす
   const taken=[]; // 置き終わった金額の札とチップの範囲（ほかの人のカードの範囲も入れる）
+  if(APP.duelS){const t=BR.t+24;taken.push([W/2-100,t-64,W/2+100,t],[W/2-Math.min(W*.43,165),t-30,W/2+Math.min(W*.43,165),t])} // オールイン対決の棒グラフの場所（相手の手札が隠れないように）
   const hcw=.76*(V3.bsc||1)*.58,hch=1.06*(V3.bsc||1)*.58; // ほかの人のカード1枚の大きさ（場のカードの6割くらい）
   seats.forEach((s,i)=>{
     const P=seatPos[+s.dataset.j],{k}=P,wp=v3At(fit.ang[k],fit.sn[k]),dir=new THREE.Vector3(0,0,V3_BZ).sub(wp).normalize(),side=new THREE.Vector3(-dir.z,0,dir.x);
@@ -5001,7 +5070,7 @@ function layoutOval(){
   }
   fixBets();
 }
-addEventListener('resize',()=>{if(APP.screen==='game'&&$('#app').classList.contains('oval'))layoutOval()});
+addEventListener('resize',()=>{if(APP.screen==='game'&&$('#app').classList.contains('oval')){layoutOval();placeDuel()}});
 
 
 function renderGame(){
@@ -5022,6 +5091,10 @@ function renderGame(){
   let banner=APP.err;
   if(!banner&&APP.role==='player'&&!APP.hostHere)banner=NET.kind==='mqtt'?'ホストの接続が切れました。戻らなければ、20秒ほどで別の人が引き継ぎます。':'ホストが接続していません。戻ってくるまでお待ちください。';
   if(!banner&&APP.role!=='local'&&!APP.connected)banner='再接続しています…';
+  if(APP.bHand===V.handNo&&V.board.length>APP.bLen&&!RM.matches)APP.bAnim={from:APP.bLen,to:V.board.length,t0:performance.now()};
+  else if(APP.bHand!==V.handNo)APP.bAnim=null;
+  APP.bHand=V.handNo;APP.bLen=V.board.length;
+  APP.duelS=duelState(V);$('#app').classList.toggle('duelon',!!APP.duelS);
   $('#app').classList.toggle('won',V.phase==='done'&&!!(V.winCards&&V.winCards.length));
   $('#app').innerHTML=`
     <div class="top">
@@ -5041,6 +5114,7 @@ function renderGame(){
       <div class="pot potd" id="pot"><span class="ptag">POT</span><span class="pnum">${fmt(V.phase==='done'?V.players.reduce((s,p)=>s+(p.won||0),0):potV(V)-(roAwarding(V)?V.players.reduce((s,p)=>s+(p.won||0),0):0))}</span></div>
       <div class="say ${APP.sayShown!==V.sayN?'flash':''}">${esc(V.say)}</div>
     </div></div>
+    ${duelHTML(V)}
     </div>
     ${heroIn?'':meHTML(V,i)}
     <div class="dock ${isMyTurn(V,i)?'myturn':''}">${dockHTML(V,i)}</div>
@@ -5053,13 +5127,11 @@ function renderGame(){
       <button class="confirm" id="reveal">カードを見る</button>
     </div>`:''}`;
   APP.sayShown=V.sayN;
-  if(APP.bHand===V.handNo&&V.board.length>APP.bLen&&!RM.matches)APP.bAnim={from:APP.bLen,to:V.board.length,t0:performance.now()};
-  else if(APP.bHand!==V.handNo)APP.bAnim=null;
-  APP.bHand=V.handNo;APP.bLen=V.board.length;
   bindGame(V,i);
   const ki=keep&&$('#amt-in');
   if(ki){ki.value=keep.v;APP.amtKeep=true;ki.focus();APP.amtKeep=false;try{ki.setSelectionRange(keep.s,keep.e)}catch(e){}}
   fitSeats();
+  try{placeDuel();duelFX()}catch(e){console.warn(e)}
   try{boardFX()}catch(e){console.warn(e)}
   try{roFX(V)}catch(e){console.warn(e)}
   try{fxAfterRender(V,i)}catch(e){console.warn(e)}
