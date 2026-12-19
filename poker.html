@@ -883,6 +883,35 @@ html[data-scr="home"] #bgx{background:var(--a-stacks) left -24px bottom -14px/cl
 .oseat.hero .hole .card.deal{animation:dealme .5s cubic-bezier(.2,.8,.3,1.15) both;animation-delay:var(--d,0s)}
 
 .oseat.hero .oact{font-size:.68rem}
+/* アイコンの写真：名札の中いっぱいの丸。写真がない人は今までのマークのまま */
+html body .oseat .oav.ph{width:33px!important;height:33px!important;margin:-3px -2px -3px -5px;overflow:hidden;background:#fff!important;border:1.5px solid #fff;cursor:pointer}
+html body .oseat.hero .oav.ph{width:44px!important;height:44px!important;margin:-4px 0 -4px -5px;border-width:2px}
+.oseat.folded .oav.ph img{filter:grayscale(1)}
+.oav.ph img,.lph img,.phbtn img,.pshd img{display:block;width:100%;height:100%;object-fit:cover}
+.lph{flex:none;width:34px;height:34px;padding:0;border:2px solid #fff;border-radius:50%;overflow:hidden;box-shadow:0 0 0 2px #111;background:hsl(var(--h) 45% 42%);color:#fff;display:grid;place-items:center}
+.lph svg{width:68%;margin-top:14%}
+.lobby .plist.dense .lph{width:24px;height:24px}
+.nmrow{display:flex;align-items:flex-end;gap:12px}.nmrow .field{flex:1;min-width:0}
+.phbtn{position:relative;flex:none;width:66px;height:66px;padding:0;border:0;background:none;color:#fff}
+.phbtn .r{display:grid;place-items:center;width:100%;height:100%;border:3px solid #fff;border-radius:50%;overflow:hidden;box-shadow:0 0 0 2.5px #111;background:radial-gradient(circle at 35% 30%,#7fb2ff,#2f6fd0 70%)}
+.phbtn .r svg{width:66%;margin-top:14%}
+.phbtn .cam{position:absolute;right:-5px;bottom:-3px;display:grid;place-items:center;width:27px;height:27px;border:2.5px solid #fff;border-radius:50%;background:#e0262d}.phbtn .cam svg{width:15px}
+.pshd{display:flex;align-items:center;gap:12px}.pshd .lph{width:52px;height:52px}
+/* 写真を選ぶ・丸に合わせる・大きく見る画面（#app の外に置く。ゲームの描き直しで消えないように） */
+.pho{position:fixed;inset:0;z-index:8000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:16px;background:rgba(6,4,3,.9);color:#fff;font-family:var(--f-body);touch-action:none;-webkit-user-select:none;user-select:none}
+.pho.menu{justify-content:flex-end;padding:0;background:rgba(6,4,3,.6)}
+.pho .ms{width:min(100%,480px);padding:10px 18px calc(16px + env(safe-area-inset-bottom,0px));border-radius:22px 22px 0 0;background:#1d1a19;border-top:3px solid #000}
+.pho .ms button{display:block;width:100%;padding:15px 6px;border:0;border-bottom:1px solid rgba(255,255,255,.14);background:none;color:#fff;font:inherit;font-size:1.02rem;font-weight:800;text-align:left}
+.pho .ms button.sub{color:#c9bdb7}.pho .ms p{margin:10px 4px 0;font-size:.76rem;line-height:1.5;color:#b8ada7}
+.pho h3{margin:0;font-size:1.1rem}
+.phst{position:relative;flex:none;overflow:hidden;border-radius:16px;background:#000;cursor:grab}
+.phst img{position:absolute;left:0;top:0;max-width:none;transform-origin:0 0;pointer-events:none}
+.phst::after{content:'';position:absolute;inset:8%;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 400px rgba(0,0,0,.6);pointer-events:none}
+.phzm{display:flex;align-items:center;gap:12px;width:min(100%,320px);font-size:1.3rem;font-weight:900}.phzm input{flex:1;accent-color:#e0262d;touch-action:none}
+.phbs{display:flex;gap:12px;width:min(100%,320px)}
+.phbs button{flex:1;height:50px;border:3px solid #111;border-radius:14px;background:#fff;color:#111;font:inherit;font-weight:900;box-shadow:0 4px 0 #000}.phbs button.ok{flex:1.4;background:linear-gradient(#3ed27c,#1b9c50);color:#fff}
+.phbig{width:min(64vw,52vh,300px);aspect-ratio:1;border:5px solid #fff;border-radius:50%;box-shadow:0 0 0 3px #111,0 12px 40px #000;object-fit:cover}
+@media (orientation:landscape) and (max-height:520px){.pho{gap:9px;padding:8px}.phbs button{height:42px}}
 /* オールイン対決：場のカードのすぐ上に出す1本の棒グラフ。大きさは em で、placeDuel() が font-size と場所を決める */
 .duel{position:absolute;left:50%;transform:translateX(-50%);z-index:6;pointer-events:none;color:#fff;line-height:1.2;text-align:center}
 .dhd{display:flex;align-items:center;justify-content:center;gap:.5em;margin-bottom:.25em;white-space:nowrap}
@@ -1658,9 +1687,9 @@ function loadMqtt(){
   if(window.mqtt)return Promise.resolve();
   return new Promise((res,rej)=>{const s=document.createElement('script');s.src='https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js';s.onload=res;s.onerror=()=>rej(new Error('mqtt load failed'));document.head.appendChild(s)});
 }
+const BROKER='wss://broker.hivemq.com:8884/mqtt';
 function mqttNet(){
-  const BROKER='wss://broker.hivemq.com:8884/mqtt';
-  let client=null,base='',me='',pres={},peers=new Map(),peersCb=null,connCb=null,tableCbs=[],table,waiters=[];
+  let client=null,base='',me='',pres={},peers=new Map(),peersCb=null,connCb=null,tableCbs=[],table,waiters=[],logCb=null;
   const parse=s=>{try{return JSON.parse(s)}catch(e){return null}};
   const firePeers=()=>{if(peersCb)peersCb([...peers].map(([pid,pr])=>({peer:pid,by:null,presence:pr,sameTab:pid===APP.pid,isMe:pid===APP.pid})))};
   const pub=(topic,body)=>new Promise((res,rej)=>{if(!client)return rej(new Error('offline'));client.publish(topic,body,{qos:1,retain:true},e=>e?rej(e):res())});
@@ -1677,6 +1706,7 @@ function mqttNet(){
       c.on('message',(t,buf)=>{
         const s=buf.toString();
         if(t===base+'/state'){table=s?parse(s):null;waiters.splice(0).forEach(f=>f());tableCbs.forEach(f=>f(table))}
+        else if(t===base+'/log'){if(logCb)logCb(s)}
         else if(t.startsWith(base+'/p/')){const pid=t.slice(base.length+3);const o=s?parse(s):null;if(o)peers.set(pid,o);else peers.delete(pid);firePeers()}
       });
       c.on('connect',()=>{c.subscribe([base+'/state',base+'/p/+'],{qos:1});if(Object.keys(pres).length)pub(me,JSON.stringify(pres)).catch(()=>{});connCb&&connCb(true)});
@@ -1689,6 +1719,15 @@ function mqttNet(){
     },
     async getTable(){if(table===undefined)await new Promise(r=>{waiters.push(r);setTimeout(r,2500)});return table||null},
     setTable:d=>pub(base+'/state',JSON.stringify(d)),
+    /* 部屋の記録（ホストだけ）：残っている分を1回だけ読み、すぐ購読をやめる。読めたかどうかを ok で返す（何も残っていないときは ok:true, o:null） */
+    readLog(){return new Promise(res=>{
+      const c=client,t=base+'/log';if(!c)return res({ok:false});
+      const end=r=>{logCb=null;clearTimeout(tm);try{c.unsubscribe(t,()=>{})}catch(e){}res(r)};
+      let tm=setTimeout(()=>end({ok:false}),9000);
+      logCb=x=>end({ok:true,o:x?parse(x):null});
+      c.subscribe(t,{qos:1},e=>{if(e)return end({ok:false});clearTimeout(tm);tm=setTimeout(()=>end({ok:true,o:null}),2500)});
+    })},
+    writeLog:d=>pub(base+'/log',JSON.stringify(d)),
     async getSecret(){try{return JSON.parse(store.get('holdem-secret-'+APP.hash))}catch(e){return null}},
     async setSecret(o){store.set('holdem-secret-'+APP.hash,JSON.stringify(o))},
     watchTable(cb){tableCbs.push(cb);if(table!==undefined)setTimeout(()=>cb(table),0);return()=>{tableCbs=tableCbs.filter(f=>f!==cb)}},
@@ -1734,6 +1773,151 @@ function sharedKey(pub){
   const p=crypto.subtle.importKey('jwk',{kty:'EC',crv:'P-256',x:pub.x,y:pub.y},{name:'ECDH',namedCurve:'P-256'},false,[])
     .then(pk=>crypto.subtle.deriveKey({name:'ECDH',public:pk},APP.keys.priv,{name:'AES-GCM',length:256},false,['encrypt','decrypt']));
   aesCache.set(k,p);p.catch(()=>aesCache.delete(k));return p;
+}
+/* ---------- アイコンの写真（オンライン対戦だけ） ----------
+   写真は選んだときに丸の形に切って 192px の JPEG に縮め（撮影場所などの情報もここで消える）、この端末に覚えておく。
+   部屋では、合言葉から作った鍵で暗号にして「部屋の場所/a/識別番号」に置く。合言葉を知っている人だけが開ける。
+   ゲームの通信とは別の接続を使う：その接続が切れると、置いてある写真をサーバーが自動で消す（will）。つなぎ直したら置き直す */
+const PHOTO_PX=192,PHOTO_MAX=16000; // 送る大きさと、受け取る上限（バイト）
+/* 届いた中身が小さい JPEG か確かめる（それ以外は表示しない）。縦横が 512px を超えるものも捨てる */
+function photoOK(u){
+  if(!u||u.length<100||u.length>PHOTO_MAX||u[0]!==255||u[1]!==216||u[2]!==255)return false;
+  for(let i=2;i+9<u.length;){
+    if(u[i]!==255)return false;
+    const m=u[i+1],n=u[i+2]*256+u[i+3];
+    if(m>=0xC0&&m<=0xCF&&m!==0xC4&&m!==0xC8&&m!==0xCC){const h=u[i+5]*256+u[i+6],w=u[i+7]*256+u[i+8];return w>0&&h>0&&w<=512&&h<=512}
+    if(m===0xDA||n<2)return false;
+    i+=2+n;
+  }
+  return false;
+}
+const photoURL=b=>'data:image/jpeg;base64,'+b;
+const photoLoad=()=>{const b=store.get('holdem-photo');try{return b&&photoOK(unb64(b))?b:null}catch(e){return null}};
+async function photoKey(pass){
+  const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(pass),'PBKDF2',false,['deriveKey']);
+  return crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:new TextEncoder().encode('holdem-photo'),iterations:200000},k,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+}
+/* 識別番号も一緒に封をする（ほかの人の席に貼りかえられないように） */
+async function photoEnc(key,pid,b){
+  const iv=crypto.getRandomValues(new Uint8Array(12));
+  return JSON.stringify({iv:b64(iv),ct:b64(await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:new TextEncoder().encode(pid)},key,unb64(b)))});
+}
+async function photoDec(key,pid,txt){
+  try{
+    if(txt.length>PHOTO_MAX*1.5)return null;
+    const o=JSON.parse(txt),u=new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(o.iv),additionalData:new TextEncoder().encode(pid)},key,unb64(o.ct)));
+    return photoOK(u)?b64(u):null;
+  }catch(e){return null}
+}
+function photoNet(onChange){
+  let c=null,base='',pid='',key=null,mine=null,gen=0;const got=new Map();
+  const put=async off=>{const k=c,g=gen;if(!k||!key)return;const body=mine?await photoEnc(key,pid,mine):off||'';if(k===c&&g===gen&&k.connected)k.publish(base+'/a/'+pid,body,{qos:1,retain:true})};
+  const self={
+    got,
+    /* 届く中身：暗号の写真／'-'＝自分で外した／空＝部屋を出たか通信が切れた（画面には残しておく。戻ってきたら置き直される） */
+    open(url,hash,pass,me,photo){
+      if(c&&pid===me&&base==='holdem-tbl/v1/'+hash){self.set(photo);return}
+      self.close();const g=++gen;base='holdem-tbl/v1/'+hash;pid=me;mine=photo;
+      photoKey(pass).then(k=>{
+        if(g!==gen)return;key=k;
+        const m=c=mqtt.connect(url,{clientId:'hp_'+me+'_'+Math.random().toString(36).slice(2,7),clean:true,keepalive:30,reconnectPeriod:4000,connectTimeout:12000,will:{topic:base+'/a/'+me,payload:'',qos:1,retain:true}});
+        m.on('error',()=>{});
+        m.on('connect',()=>{m.subscribe(base+'/a/+',{qos:1});put().catch(()=>{})});
+        m.on('message',async(t,buf)=>{
+          const who=t.slice(base.length+3);if(g!==gen||who===pid||!t.startsWith(base+'/a/')||(got.size>60&&!got.has(who)))return;
+          const txt=buf.toString();
+          if(!txt)return;
+          self.last.set(who,txt);
+          if(txt==='-'){if(got.delete(who))onChange();return}
+          const b=await photoDec(k,who,txt);if(g!==gen||self.last.get(who)!==txt)return;
+          if(b&&got.get(who)!==b){got.set(who,b);onChange()}
+        });
+      }).catch(e=>console.warn(e));
+    },
+    last:new Map(),
+    set(b){if(mine===b)return;mine=b;put('-').catch(()=>{})},
+    close(){
+      gen++;const k=c;c=null;key=null;got.clear();self.last.clear();
+      if(k){try{if(k.connected)k.publish(base+'/a/'+pid,'',{qos:1,retain:true},()=>k.end());else k.end(true)}catch(e){}}
+    }
+  };
+  return self;
+}
+APP.photo=photoLoad();
+const PHN=photoNet(()=>{if(APP.screen==='game'||APP.screen==='lobby')render()});
+const photosOn=()=>!!(NET&&NET.kind==='mqtt');
+const photoOf=pid=>!APP.role||APP.role==='local'||!photosOn()?null:pid===APP.pid?(APP.spectator?null:APP.photo):PHN.got.get(pid)||null;
+const photoImg=b=>`<img src="${photoURL(b)}" alt="" decoding="sync" draggable="false">`;
+/* 名札のアイコン */
+const oavHTML=p=>{const b=photoOf(p.pid);return b?`<span class="oav ph" data-ph="${esc(p.pid)}" data-nm="${esc(p.name)}">${photoImg(b)}</span>`:`<span class="oav">${SILHOUETTE}</span>`};
+/* 待合室の一覧・プレイヤーの画面のアイコン。自分の分は、押すと写真を変えられる */
+const lphHTML=(p,own)=>{const b=photoOf(p.pid);return`<button class="lph" style="--h:${hueOf(p.pid)}" ${own?'data-phme="1" aria-label="アイコンの写真を変える"':b?`data-ph="${esc(p.pid)}" data-nm="${esc(p.name)}" aria-label="写真を大きく見る"`:'tabindex="-1" disabled'}>${b?photoImg(b):SILHOUETTE}</button>`};
+function bindPhotos(){
+  $$('#app [data-ph]').forEach(el=>el.onclick=e=>{e.stopPropagation();photoBig(el.dataset.ph,el.dataset.nm)});
+  $$('#app [data-phme]').forEach(el=>el.onclick=e=>{e.stopPropagation();photoMenu()});
+}
+function photoLayer(cls,html){
+  document.querySelectorAll('.pho').forEach(e=>e.remove());
+  const d=document.createElement('div');d.className='pho '+cls;d.innerHTML=html;document.body.appendChild(d);return d;
+}
+function photoBig(pid,name){
+  const b=photoOf(pid);if(!b)return;buzz(8);
+  const d=photoLayer('view',`<img class="phbig" src="${photoURL(b)}" alt=""><h3>${esc(name||'')}</h3>`);d.onclick=()=>d.remove();
+}
+function photoSave(b){
+  APP.photo=b;store.set('holdem-photo',b||'');
+  if(APP.role&&APP.role!=='local'&&!APP.spectator)PHN.set(b);
+  const h=$('#h-ph .r');if(h)h.innerHTML=b?photoImg(b):SILHOUETTE; // 入力中の名前・合言葉を消さないよう、ここだけ変える
+  if(APP.screen==='lobby'||APP.screen==='game')render();
+}
+function photoMenu(){
+  const d=photoLayer('menu',`<div class="ms"><button data-a="pick">写真から選ぶ</button><button data-a="cam">写真を撮る</button>${APP.photo?'<button class="sub" data-a="del">元のマークに戻す</button>':''}<button class="sub" data-a="no">とじる</button><p>写真は小さく縮めて、合言葉を知っている人だけが見られる暗号にして送ります。短い合言葉は当てられやすいので、顔写真を使うときは長めの合言葉にしてください。</p><input type="file" accept="image/*" hidden><input type="file" accept="image/*" capture="user" hidden></div>`);
+  const [f1,f2]=d.querySelectorAll('input');
+  [f1,f2].forEach(f=>f.onchange=()=>{const x=f.files&&f.files[0];if(x)photoCrop(x)});
+  d.onclick=e=>{const a=e.target.dataset&&e.target.dataset.a;
+    if(a==='pick')f1.click();else if(a==='cam')f2.click();
+    else if(a==='del'){photoSave(null);d.remove()}else if(a==='no'||e.target===d)d.remove()};
+}
+/* 丸に合わせる画面。指1本で動かし、2本かつまみで大きさを変える */
+function photoCrop(file){
+  const url=URL.createObjectURL(file),im=new Image();
+  const bad=()=>{URL.revokeObjectURL(url);const d=photoLayer('',`<h3>この写真は読み込めませんでした</h3><p>別の写真を選んでください。</p><div class="phbs"><button class="ok">とじる</button></div>`);d.querySelector('button').onclick=()=>d.remove()};
+  im.onerror=bad;
+  im.onload=()=>{
+    const iw=im.naturalWidth,ih=im.naturalHeight;if(!iw||!ih)return bad();
+    const S=Math.round(Math.min(340,innerWidth-40,innerHeight-210)),pad=S*.08,R=S-pad*2,min=R/Math.min(iw,ih);
+    const d=photoLayer('crop',`<h3>アイコンの位置を決める</h3><div class="phst" style="width:${S}px;height:${S}px"></div><div class="phzm">−<input type="range" min="0" max="100" value="0" aria-label="大きさ">＋</div><div class="phbs"><button data-a="no">やめる</button><button class="ok" data-a="ok">これにする</button></div>`);
+    const st=d.querySelector('.phst'),sl=d.querySelector('input');st.appendChild(im);
+    let z=1,x=(S-iw*min)/2,y=(S-ih*min)/2;const ps=new Map();
+    const draw=()=>{const k=min*z;x=Math.min(pad,Math.max(S-pad-iw*k,x));y=Math.min(pad,Math.max(S-pad-ih*k,y));im.style.transform=`translate(${x}px,${y}px) scale(${k})`};
+    const zoom=(nz,cx,cy)=>{nz=Math.min(5,Math.max(1,nz));const q=nz/z;x=cx-(cx-x)*q;y=cy-(cy-y)*q;z=nz;sl.value=Math.log(z)/Math.log(5)*100;draw()};
+    const at=e=>{const r=st.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
+    st.onpointerdown=e=>{e.preventDefault();ps.set(e.pointerId,at(e));try{st.setPointerCapture(e.pointerId)}catch(_){}};
+    st.onpointermove=e=>{
+      const o=ps.get(e.pointerId);if(!o)return;const n=at(e);
+      if(ps.size===1){x+=n[0]-o[0];y+=n[1]-o[1];draw()}
+      else{const p=[...ps].find(([id])=>id!==e.pointerId)[1],d0=Math.hypot(o[0]-p[0],o[1]-p[1])||1,d1=Math.hypot(n[0]-p[0],n[1]-p[1]);zoom(z*d1/d0,(n[0]+p[0])/2,(n[1]+p[1])/2)}
+      ps.set(e.pointerId,n);
+    };
+    st.onpointerup=st.onpointercancel=e=>ps.delete(e.pointerId);
+    st.onwheel=e=>{e.preventDefault();zoom(z*Math.exp(-e.deltaY/400),...at(e))};
+    sl.oninput=()=>zoom(Math.pow(5,sl.value/100),S/2,S/2);
+    draw();
+    d.querySelector('.phbs').onclick=e=>{
+      const a=e.target.dataset.a;if(!a)return;
+      if(a==='ok'){
+        const cv=document.createElement('canvas');cv.width=cv.height=PHOTO_PX;
+        const g=cv.getContext('2d'),k=min*z;g.fillStyle='#fff';g.fillRect(0,0,PHOTO_PX,PHOTO_PX);g.imageSmoothingQuality='high';
+        g.drawImage(im,(pad-x)/k,(pad-y)/k,R/k,R/k,0,0,PHOTO_PX,PHOTO_PX);
+        let b=null;for(const q of [.82,.7,.55,.4,.25]){b=cv.toDataURL('image/jpeg',q).split(',')[1]||'';if(b.length*.75<=12000)break}
+        let ok=false;try{ok=photoOK(unb64(b))}catch(_){}
+        if(!ok)return bad();
+        photoSave(b);buzz(12);
+      }
+      URL.revokeObjectURL(url);d.remove();
+    };
+  };
+  im.src=url;
 }
 /* ---------- 観戦者に手札を見せる（ルール設定 peek） ----------
    オンのときだけ、ホストが「配られた全員の手札」を、見てよい人（観戦者と、トーナメントで脱落した人）ごとに
@@ -1840,8 +2024,88 @@ async function decryptMine(){
 /* --- db writes (host): one write at a time, always the latest state --- */
 const tablePath=()=>'tables/'+APP.hash;
 const secretPath=()=>`data/users/${caps.uid}/t-${APP.hash}`;
+/* ---------- 部屋の記録（log） ----------
+   ホストだけが、最近のハンド30件と部屋の動き30件を「部屋の場所/log」に残す（読むのは開発者画面）。
+   形：{v:1,hands:[{t,bb,L,w}],evs:[{t,c,n,w}]}（新しい順）。L は G.lastHand（みんなに見えたアクションと、公開ずみの手札だけ）。
+   伏せたままの手札は G.lastHand に入っていないので、ここにも入らない。
+   ホストになったら先に残っている分を読み、その続きに足す。読めるまでは書かない。失敗してもゲームは止めず、何も表示しない */
+const LOG_N=30,LOG_DAY=86400000,LOG_MAX=60000,LOG_EV=['start','end','in','out','rebuy','bust'];
+function logClean(o,now){
+  const ok=x=>x&&typeof x==='object'&&Number.isFinite(x.t)&&now-x.t<LOG_DAY&&x.t<now+600000,arr=a=>Array.isArray(a)?a:[];
+  if(!o||o.v!==1)return{hands:[],evs:[]};
+  return{hands:arr(o.hands).filter(x=>ok(x)&&x.L&&typeof x.L==='object').slice(0,LOG_N),evs:arr(o.evs).filter(x=>ok(x)&&LOG_EV.includes(x.c)).slice(0,LOG_N)};
+}
+function roomLog(wait=1200,retry=15000){
+  let on=false,gen=0,ready=false,hands=[],evs=[],dirty=false,busy=false,timer=0,here=new Map(),known=new Set(),g=null,skip=false,ps=null,ended=false,last=null;
+  const save=()=>{dirty=true;if(on&&ready&&!busy&&!timer)timer=setTimeout(()=>{timer=0;write()},wait)};
+  const write=async()=>{
+    if(!on||!ready||busy||!dirty)return;
+    clearTimeout(timer);timer=0;busy=true;dirty=false;const k=gen;
+    const c=logClean({v:1,hands,evs},Date.now());hands=c.hands;evs=c.evs;
+    const d={v:1,hands:hands.slice(),evs};while(d.hands.length>1&&new TextEncoder().encode(JSON.stringify(d)).length>LOG_MAX)d.hands.pop(); // バイト数で数える（日本語は1文字3バイト）
+    let bad=false;try{await NET.writeLog(d)}catch(e){bad=true}
+    if(k!==gen)return;
+    busy=false;if(bad){dirty=true;timer=setTimeout(()=>{timer=0;write()},retry)}else if(dirty)save();
+  };
+  const ev=(c,n,w)=>{evs.unshift({t:Date.now(),c,...(n?{n:String(n)}:{}),...(w?{w}:{})});if(evs.length>LOG_N)evs.length=LOG_N;save()};
+  const same=(a,b)=>a&&b&&a.no===b.no&&JSON.stringify([a.acts,a.res])===JSON.stringify([b.acts,b.res]);
+  const read=async()=>{
+    const k=gen;let r=null;try{r=await NET.readLog()}catch(e){}
+    if(k!==gen)return;
+    if(!r||!r.ok){setTimeout(()=>{if(k===gen)read()},retry);return} // つながらない：上書きで消さないよう、読めるまで書かない
+    const c=logClean(r.o,Date.now());
+    hands=hands.concat(c.hands.filter(x=>!hands.some(y=>same(x.L,y.L)&&Math.abs(x.t-y.t)<600000))).slice(0,LOG_N);evs=evs.concat(c.evs).slice(0,LOG_N);
+    if(last&&!last.e)last.e=hands.find(x=>same(x.L,last.L))||null;
+    ready=true;if(dirty)save();self.tick();
+  };
+  const self={
+    get state(){return{on,ready,hands,evs}},
+    /* S：引き継いだ部屋の状態（新しい部屋なら null）。lost：いなくなった前のホスト */
+    start(S,lost){
+      self.stop();on=true;hands=[];evs=[];here=new Map();g=null;ps=null;ended=false;last=null;ready=false;dirty=false;
+      known=new Set(S&&S.players?S.players.filter(p=>p.kind==='human'&&!p.kicked).map(p=>p.pid):[]); // 前からいる人は「入った」と数えない
+      skip=!!(S&&S.status!=='lobby');
+      if(lost){known.delete(lost.pid);ev('out',lost.name,lost.pid)}
+      if(!known.has(APP.pid))ev('in',APP.name,APP.pid);
+      read();
+    },
+    stop(){on=false;gen++;clearTimeout(timer);timer=0;busy=false},
+    /* いまつながっている人（pid→名前） */
+    peers(now){
+      if(!on)return;
+      now.forEach((n,pid)=>{if(!here.has(pid)){if(!known.delete(pid))ev('in',n,pid)}});
+      here.forEach((n,pid)=>{if(!now.has(pid))ev('out',n,pid)});
+      here=new Map(now);
+    },
+    /* ゲームの変化を見る。状態を送るたびに呼ばれ、変わった所だけ書く */
+    tick(){
+      if(!on)return;
+      if(!G){g=null;skip=false;return}
+      const snap=()=>new Map(G.players.map(p=>[p.pid,{r:p.rebuys||0,o:!!p.out&&!p.kicked&&!p.waitBB}]));
+      if(G!==g){
+        g=G;ps=snap();ended=!!G.ended;last=G.lastHand?{L:G.lastHand,n:(G.lastHand.shown||[]).length,e:hands.find(x=>same(x.L,G.lastHand))||null}:null;
+        if(!skip)ev('start');skip=false;return;
+      }
+      const q=snap();
+      q.forEach((a,pid)=>{const b=ps.get(pid);if(!b)return;const p=G.players.find(x=>x.pid===pid);
+        if(a.r>b.r)ev('rebuy',p.name,pid);else if(a.o&&!b.o)ev('bust',p.name,pid)});
+      ps=q;
+      const L=G.lastHand;
+      if(L&&(!last||last.L!==L)){
+        const e={t:Date.now(),bb:G.bb,L,w:Object.fromEntries(G.players.map(p=>[p.name,p.pid]))};
+        hands.unshift(e);if(hands.length>LOG_N)hands.length=LOG_N;last={L,n:(L.shown||[]).length,e};save();
+      }else if(L&&last.n!==(L.shown||[]).length){last.n=(L.shown||[]).length;if(last.e){last.e.L=L;save()}} // 終わったあとに手札を見せた
+      if(G.ended&&!ended){ended=true;ev('end')}
+    },
+    /* 部屋を閉じるとき：待たずに最後の分を書く */
+    async finish(){if(!on)return;const k=gen;if(G&&!G.ended)ev('end');busy=false;try{await Promise.race([write(),new Promise(r=>setTimeout(r,1500))])}catch(e){}if(k===gen)self.stop()}
+  };
+  return self;
+}
+const RLOG=roomLog();
+const logTry=f=>{try{f()}catch(e){console.warn(e)}}; // 記録でつまずいても、ゲームは続ける
 let wBusy=false,wDirty=false,lastSecret='';
-function publish(){if(APP.role!=='host')return;wDirty=true;if(!wBusy)flush()}
+function publish(){if(APP.role!=='host')return;logTry(()=>RLOG.tick());wDirty=true;if(!wBusy)flush()}
 async function flush(){
   wBusy=true;
   while(wDirty){
@@ -1893,6 +2157,9 @@ function enterRoom(){
   APP.unsubPeers=NET.onPeers(peers=>APP.role==='host'?onPeersHost(peers):onPeersPlayer(peers),()=>{APP.connected=false;render()});
   APP.unsubConn=NET.onConnection(c=>{APP.connected=c;if(APP.screen==='game'||APP.screen==='lobby')render()});
   NET.presence({t:APP.hash,pid:APP.pid,name:APP.name,pk:APP.keys.pub,host:APP.role==='host',watch:!!APP.spectator,act:null}).catch(()=>{});
+  if(photosOn())PHN.open(BROKER,APP.hash,APP.pass,APP.pid,APP.spectator?null:APP.photo);
+  if(APP.role==='host'&&photosOn())logTry(()=>RLOG.start(APP.logFrom,APP.logLost));else RLOG.stop();
+  APP.logFrom=APP.logLost=null;
   if(APP.role==='host')watchAsHost();
 }
 function leaveRoomListeners(){
@@ -1921,6 +2188,7 @@ function onPeersHost(peers){
     if(typeof pr.next==='number')nexts[pr.pid]=pr.next;
   });
   APP.present=now;APP.watchers=watchers;APP.watchKeys=watchKeys;
+  logTry(()=>RLOG.peers(new Map([...now].map(pid=>[pid,APP.known[pid].name]))));
   if(!G){publish();render();return}
   // 別の識別番号で戻ってきた人（端末やブラウザを変えた・履歴を消した等）：同じ名前の「不在」の席があれば、その席にチップごと戻す
   now.forEach(pid=>{
@@ -2067,7 +2335,7 @@ function renderHome(){
     </div>`
     :`<div class="home-form">
     <div class="home-fields">
-    <label class="field"><span>あなたの名前</span><div class="iw">${HI.user}<input type="text" id="h-name" maxlength="10" value="${esc(APP.name)}" autocomplete="nickname"></div></label>
+    <div class="nmrow">${photosOn()?`<button class="phbtn" id="h-ph" aria-label="アイコンの写真を選ぶ"><span class="r">${APP.photo?photoImg(APP.photo):SILHOUETTE}</span><span class="cam"><svg viewBox="0 0 24 24" fill="#fff"><path d="M9 4 7.500 6H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-3.500L15 4zm3 4.500a4.500 4.500 0 1 1 0 9 4.500 4.500 0 0 1 0-9z"/></svg></span></button>`:''}<label class="field"><span>あなたの名前</span><div class="iw">${HI.user}<input type="text" id="h-name" maxlength="10" value="${esc(APP.name)}" autocomplete="nickname"></div></label></div>
     <label class="field"><span>合言葉</span><div class="iw">${HI.lock}<input type="text" id="h-pass" maxlength="40" value="${esc(APP.pass)}" autocomplete="off"></div></label>
     </div>
     ${APP.err?`<p class="err">${esc(APP.err)}</p>`:''}
@@ -2097,6 +2365,7 @@ function renderHome(){
     }
     fitHome();return;
   }
+  on('#h-ph',photoMenu);
   const grab=()=>{APP.name=$('#h-name').value.trim().slice(0,10);APP.pass=$('#h-pass').value.trim();store.set('holdem-name',APP.name)};
   const go=f=>()=>{grab();if(!APP.name){APP.err='名前を入れてください';return renderHome()}if(APP.pass.length<2){APP.err='合言葉を2文字以上で入れてください';return renderHome()}APP.err='';f()};
   $('#h-host').onclick=go(hostRoom);
@@ -2167,6 +2436,7 @@ async function hostRoom(){
     APP.takeover=null;
     APP.epoch=S?(S.epoch||0)+(S.hostPid===APP.pid?0:1):0;
     APP.role='host';APP.known={};APP.present=new Set();APP.lobbyCpus=[];G=null;
+    APP.logFrom=S&&S.hostPid===APP.pid&&(S.status==='playing'||S.status==='lobby')?S:null;APP.logLost=null; // 開き直し：前からいた人を「入った」と数えない
     if(S&&S.settings)Object.assign(setupCfg,S.settings);
     if(S&&S.hostPid===APP.pid&&S.status==='playing'){
       const sec=await NET.getSecret();
@@ -2209,10 +2479,11 @@ async function joinRoom(watch){
 function leaveOnline(){
   busyHide();sendEnd();
   if(G)clearTimeout(G.timer);
-  leaveRoomListeners();
-  const n=NET,wasHost=APP.role==='host';
+  leaveRoomListeners();PHN.close();document.querySelectorAll('.pho').forEach(e=>e.remove());
+  const n=NET,wasHost=APP.role==='host',lf=wasHost?RLOG.finish().catch(()=>{}):null; // ゲーム（G）を片付ける前に、最後の記録を作る
   (async()=>{
     try{
+      await lf;
       if(wasHost)await n.setTable({v:1,epoch:APP.epoch||0,status:'closed',hostPid:APP.pid,updatedAt:Date.now()});
       await n.presence({t:null,pid:null,name:null,pk:null,host:null,act:null,rebuy:null,show:null});
     }catch(e){}
@@ -2283,7 +2554,7 @@ function renderLobby(){
     if(p.pid===APP.pid)tags.push('<span class="tag c">あなた</span>');
     if(p.kind==='cpu')tags.push('<span class="tag c">CPU</span>');
     if(p.kind==='cpu'&&!host&&!(S&&S.settings||setupCfg).hideStyle&&p.style)tags.push(`<span class="tag c">${esc(styleName(p.style))}</span>`);
-    return`<div class="prow"><span class="idx">${i+1}</span><span class="pn">${esc(p.name)}</span>${tags.join('')}
+    return`<div class="prow"><span class="idx">${i+1}</span>${photosOn()&&p.kind!=='cpu'?lphHTML(p,p.pid===APP.pid&&!APP.spectator):''}<span class="pn">${esc(p.name)}</span>${tags.join('')}
       ${host&&p.kind==='cpu'?`<button class="x" data-cpu="${esc(p.pid)}" aria-label="${esc(p.name)}を外す">×</button>`:''}</div>`;
   }).join('');
   // 入力中は枠ごと作り直さず、一覧だけ更新する
@@ -2365,6 +2636,7 @@ function lobbyWaitHTML(){
   return'ホストのスタートを待っています…';
 }
 function bindLobbyList(){
+  bindPhotos();
   $$('[data-cpu]').forEach(b=>b.onclick=()=>{APP.lobbyCpus=APP.lobbyCpus.filter(c=>c.pid!==b.dataset.cpu);publish();$('#app').dataset.screen='';renderLobby()});
 }
 
@@ -2521,7 +2793,8 @@ function hostWatch(){
   if(r>=0&&Date.now()-APP.hostGone>=20000+r*6000)takeOver();
 }
 function takeOver(){
-  const S=APP.S;
+  const S=APP.S,old=(S.players||[]).find(p=>p.pid===S.hostPid);
+  APP.logFrom=S;APP.logLost={pid:S.hostPid,name:old?old.name:'ホスト'};
   APP.epoch=(S.epoch||0)+1;APP.role='host';APP.known={};APP.present=new Set();APP.hostGone=0;APP.sheet=null;
   Object.assign(setupCfg,S.settings||{});
   if(S.status==='lobby'){
@@ -3846,7 +4119,7 @@ function pstatHTML(V){
   return`<div class="scrim" id="scrim"><div class="sheet pstat" role="dialog" aria-label="${esc(p.name)} の今日のプレイ">
       <div class="grab"></div>
       <button class="sheet-x" id="close-x" aria-label="閉じる">×</button>
-      <h3>${esc(p.name)}<small>今日 ${o?o.h:0}ハンド</small></h3>
+      <div class="pshd">${photoOf(p.pid)?lphHTML(p):''}<h3>${esc(p.name)}<small>今日 ${o?o.h:0}ハンド</small></h3></div>
       ${p.kind==='cpu'&&p.style?`<p class="cpu-set">${styleShown(V)?`CPUのタイプ設定：<b>${esc(styleName(p.style))}</b>`:'CPUのタイプは隠しています（答えはゲーム終了の結果画面）'}</p>`:''}
       ${body}
       <p class="note psnote">数えているのは、テーブルでみんなが見ていたアクションと、公開された手札だけです。全員に同じものが出ます。朝5時にリセットされます。</p>
@@ -4278,7 +4551,7 @@ function oseatHTML(p,i,V){
   const won=p.won>0&&(V.phase==='done'||roAwarding(V));
   return`<div class="oseat ${i===V.cur&&V.phase==='play'?'cur':''} ${p.folded&&!p.out?'folded':''} ${p.out?'out':''} ${won?'winner':''} ${roPotNow(V,i)?'potnow':''} ${p.show&&!p.folded?'open':''}" data-j="${i}">
     <div class="ocards">${cards}</div>
-    <div class="oplate"><span class="oav">${SILHOUETTE}</span><span class="otx"><b>${chipLeader(V)===i?'<i class="ocrown in" title="チップリーダー"></i>':''}${esc(p.name)}</b><span class="ost">${pl?`<em class="opos">${pl==='BTN/SB'?'SB':pl} · </em>`:''}${fmt(p.chips)}</span></span>${pl?posBadge(pl):''}${isAway(p)&&!p.out?'<span class="tag away">不在</span>':''}${i===V.dealer&&!p.out?'<i class="odealer">D</i>':''}</div>
+    <div class="oplate">${oavHTML(p)}<span class="otx"><b>${chipLeader(V)===i?'<i class="ocrown in" title="チップリーダー"></i>':''}${esc(p.name)}</b><span class="ost">${pl?`<em class="opos">${pl==='BTN/SB'?'SB':pl} · </em>`:''}${fmt(p.chips)}</span></span>${pl?posBadge(pl):''}${isAway(p)&&!p.out?'<span class="tag away">不在</span>':''}${i===V.dealer&&!p.out?'<i class="odealer">D</i>':''}</div>
     <div class="oact ${won?'win':''}">${won?`+${fmt(p.won)}`:duelTag(i,line)||'&nbsp;'}</div>
     ${p.bet>0&&V.phase!=='done'?`<div class="obet"><span class="stk">${chipI(5)}${chipI(25)}${chipI(p.bet)}</span>${fmt(p.bet)}</div>`:''}
   </div>`;
@@ -4302,7 +4575,7 @@ function heroHTML(V,i){
   const bet=p.bet>0&&V.phase!=='done'?`<span class="betchip">${chipI(p.bet)}${fmt(p.bet)}</span>`:'';
   return`<div class="oseat hero ${i===V.cur&&V.phase==='play'?'cur':''} ${p.folded&&!p.out?'folded':''} ${p.won>0&&(V.phase==='done'||roAwarding(V))?'winner':''} ${roPotNow(V,i)?'potnow':''} " data-j="${i}">
     <div class="hole">${hole}</div>
-    <div class="oplate"><span class="oav">${SILHOUETTE}</span><span class="otx"><b>${chipLeader(V)===i?'<i class="ocrown in" title="チップリーダー"></i>':''}${esc(p.name)}</b><span class="ost">${fmt(p.chips)}</span></span>${pl?posBadge(pl):''}${i===V.dealer&&!p.out?'<i class="odealer">D</i>':''}</div>
+    <div class="oplate">${oavHTML(p)}<span class="otx"><b>${chipLeader(V)===i?'<i class="ocrown in" title="チップリーダー"></i>':''}${esc(p.name)}</b><span class="ost">${fmt(p.chips)}</span></span>${pl?posBadge(pl):''}${i===V.dealer&&!p.out?'<i class="odealer">D</i>':''}</div>
     <div class="oact">${duelTag(i,act)||'&nbsp;'}</div>
     ${p.bet>0&&V.phase!=='done'?`<div class="obet"><span class="stk">${chipI(5)}${chipI(25)}${chipI(p.bet)}</span>${fmt(p.bet)}</div>`:''}
   </div>`;
@@ -5517,6 +5790,7 @@ function bindGame(V,i){
   const on=(id,f)=>{const el=$(id);if(el)el.onclick=f};
   on('#menu',()=>{APP.sheet='menu';render()});
   $$('#app [data-j] .oplate,#app .seat[data-j]').forEach(el=>el.onclick=()=>{APP.psJ=+el.closest('[data-j]').dataset.j;APP.sheet='pstat';buzz(8);render()}); // 名札：その人の今日のプレイ
+  bindPhotos(); // 名札の写真：大きく見る
   on('#ledger-open',()=>{APP.sheet='ledger';render()});
   on('#tpause',()=>{if(!G||!G.tour)return;tourPause(!G.tour.paused);buzz(8);changed()});
   on('#invite',e=>shareInvite(e&&e.currentTarget));
