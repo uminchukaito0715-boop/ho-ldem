@@ -4423,11 +4423,41 @@ function v3Build(){
   const logo=new T.Mesh(new T.PlaneGeometry(1,253/900),new T.MeshBasicMaterial({transparent:true,opacity:.13,depthWrite:false}));logo.rotation.x=-Math.PI/2;logo.visible=false;sc.add(logo);
   {const m=/url\((['"]?)(.*?)\1\)/.exec(getComputedStyle(document.documentElement).getPropertyValue('--a-logo'));
    if(m){const im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=900;c.height=253;const x=c.getContext('2d');x.filter='grayscale(1) brightness(2)';x.drawImage(im,0,0,900,253);logo.material.map=new T.CanvasTexture(c);logo.material.needsUpdate=true;logo.visible=true;if(V3.r)V3.r.render(V3.scene,V3.cam)};im.src=m[2]}}
-  V3.r=r;V3.cv=cv;V3.scene=sc;V3.cam=cam;V3.o={cardG,edgeM,backM:new T.MeshBasicMaterial({map:v3CardTex('back')}),hole:new Map(),won:new Map(),heroStk:null,heroAmt:-1,deck:null,burn:[],logo,board,slots,stacks:new Map(),pot:new T.Group(),chipG:new T.CylinderGeometry(.12,.12,.04,32),chipM:{}};
+  const tblCode=tbl.children.slice(); // プログラムで作ったテーブル（Blender のモデルが届いたら隠す）
+  V3.r=r;V3.cv=cv;V3.scene=sc;V3.cam=cam;V3.o={tblCode,cardG,edgeM,backM:new T.MeshBasicMaterial({map:v3CardTex('back')}),hole:new Map(),won:new Map(),heroStk:null,heroAmt:-1,deck:null,burn:[],logo,board,slots,stacks:new Map(),pot:new T.Group(),chipG:new T.CylinderGeometry(.12,.12,.04,32),chipM:{}};
   sc.add(V3.o.pot);
   {const dm=new T.MeshStandardMaterial({color:0xf1eee6,roughness:.85}),d=new T.Mesh(cardG,[dm,dm,V3.o.backM,V3.o.backM,dm,dm]);d.castShadow=true;d.receiveShadow=true;d.visible=false;sc.add(d);V3.o.deck=d} // 山札（板を縦にのばして厚い束にする）
   v3Quality();
+  v3Models();
   return true;
+}
+/* Blender で作ったテーブルとチップ（元は 開発/3Dモデル、公開用では models/ に置く）。
+   3Dの舞台を作ったあとで読み込み（3D表示がオフの人は読まない）、届いたら入れかえる。
+   読めない・壊れているときは、上でプログラムで作ったテーブルとチップのまま。ロゴはモデルの中の物は使わず、今の V3.o.logo のまま */
+const GLTF_URL='https://unpkg.com/three@0.128.0/examples/js/loaders/GLTFLoader.js';
+const V3_GLB={table:'models/table.glb',chips:'models/chips.glb'};
+function v3Models(){
+  if(V3.glb)return;V3.glb={};
+  const T=THREE,draw=()=>{if(V3.r&&V3.cv&&V3.cv.parentNode)V3.r.render(V3.scene,V3.cam)};
+  const loader=()=>T.GLTFLoader?Promise.resolve():new Promise((res,rej)=>{const s=document.createElement('script');s.src=GLTF_URL;s.onload=()=>T.GLTFLoader?res():rej(new Error('no loader'));s.onerror=()=>rej(new Error('load'));document.head.appendChild(s)});
+  const get=u=>new Promise((res,rej)=>new T.GLTFLoader().load(u,res,undefined,rej));
+  // 絵の色の扱いを、アプリの絵（CanvasTexture）と同じにする（そのままだと暗く見える）
+  const fix=o=>o.traverse(m=>{if(!m.isMesh)return;(Array.isArray(m.material)?m.material:[m.material]).forEach(mt=>{if(mt.map){mt.map.encoding=T.LinearEncoding;mt.map.anisotropy=4;mt.map.needsUpdate=true}mt.needsUpdate=true})});
+  loader().then(()=>Promise.all([
+    get(V3_GLB.table).then(g=>{
+      const rail=g.scene.getObjectByName('Rail'),felt=g.scene.getObjectByName('Felt');if(!rail||!felt)return;
+      fix(g.scene);
+      [rail,felt].forEach(o=>{o.traverse(m=>{if(m.isMesh){m.receiveShadow=true;m.castShadow=o===rail}});V3.tbl.add(o)});
+      V3.o.tblCode.forEach(m=>m.visible=false);V3.glb.table=true;if(APP.screen==='game'&&v3Active())layoutOval();draw(); // ふちの高さが少し変わるので、チップを置き直す
+    }).catch(()=>{}),
+    get(V3_GLB.chips).then(g=>{
+      const q={};
+      for(const c of Object.keys(V3_CHIP)){let m=null;const n=g.scene.getObjectByName('chip_'+c);if(n)n.traverse(x=>{if(x.isMesh&&!m)m=x});if(!m)return;q[c]={g:m.geometry,m:m.material}}
+      fix(g.scene);V3.o.chipGlb=q;V3.glb.chips=true;
+      V3.scene.traverse(x=>{const c=x.isMesh&&x.userData.chip;if(c&&q[c]){x.geometry=q[c].g;x.material=q[c].m}}); // もう置いてあるチップも入れかえる
+      draw();
+    }).catch(()=>{})
+  ])).catch(()=>{});
 }
 const V3_BZ=.25; // 場のカードの奥行き位置
 const v3BoardX=k=>(k-2)*(V3.bsp||.86);
@@ -4467,7 +4497,8 @@ function v3Stack(amount){
   const np=piles.length;
   piles.forEach(([c,k],i)=>{
     const px=(i-(np-1)/2)*.25,pz=(i%2)*.05; // 山を横に並べる（少しずらして自然に）
-    for(let j=0;j<k;j++){const m=new THREE.Mesh(V3.o.chipG,v3ChipMat(c));m.position.set(px+(Math.random()-.5)*.012,.021+j*.041,pz+(Math.random()-.5)*.012);m.rotation.y=Math.random()*6;m.castShadow=true;g.add(m)}
+    const q=V3.o.chipGlb&&V3.o.chipGlb[c]; // Blender のチップが届いていればそれを使う（v3Models）
+    for(let j=0;j<k;j++){const m=new THREE.Mesh(q?q.g:V3.o.chipG,q?q.m:v3ChipMat(c));m.userData.chip=c;m.userData.pile=i;m.position.set(px+(Math.random()-.5)*.012,.021+j*.041,pz+(Math.random()-.5)*.012);m.rotation.y=Math.random()*6;m.castShadow=true;g.add(m)}
   });
   return g;
 }
@@ -4543,6 +4574,28 @@ function v3Fit(W,H,angles,sw,sh,heroTop){
 }
 function v3Unproject(x,y,W,H){const c=V3.cam,v=new THREE.Vector3(x/W*2-1,1-y/H*2,.5).unproject(c).sub(c.position).normalize();if(v.y>=-.01)return null;return c.position.clone().addScaledVector(v,-c.position.y/v.y)}
 function v3UnprojectY(x,y,h,W,H){const c=V3.cam,v=new THREE.Vector3(x/W*2-1,1-y/H*2,.5).unproject(c).sub(c.position).normalize();if(v.y>=-.01)return null;return c.position.clone().addScaledVector(v,(h-c.position.y)/v.y)} // 画面の点の下の、高さ h の所
+/* テーブルの上の面の高さ（世界の x,z の所）。布は .03、ふちのクッションは盛り上がっている（断面は 開発/3Dモデル/make_table.py の prof と同じ）。
+   チップをここに載せないと、クッションや布の中に埋まる */
+function v3TopY(x,z){
+  const tall=V3.ez>V3.ex,k=V3.tbl.scale.x,px=Math.abs(tall?z/k:x),pz=Math.abs(tall?x:z),a=V3_RX,b=V3_RZ; // テーブルを回す・伸ばす前の位置に戻す
+  if((px/a)**2+(pz/b)**2<.8)return .03;
+  let tx=Math.SQRT1_2,tz=Math.SQRT1_2; // 布のふちの楕円でいちばん近い点を探す
+  for(let i=0;i<5;i++){
+    const ex=(a*a-b*b)*tx**3/a,ez=(b*b-a*a)*tz**3/b,r=Math.hypot(a*tx-ex,b*tz-ez),q=Math.hypot(px-ex,pz-ez)||1e-6;
+    tx=Math.min(1,Math.max(0,(px-ex)*r/q/a+ex/a));tz=Math.min(1,Math.max(0,(pz-ez)*r/q/b+ez/b));const l=Math.hypot(tx,tz)||1;tx/=l;tz/=l;
+  }
+  const d=Math.hypot(px-a*tx,pz-b*tz)*((px/a)**2+(pz/b)**2<1?-1:1); // 布のふちから外への距離
+  if(!(V3.glb&&V3.glb.table))return d<-.06?.03:.26; // プログラムで作ったふち（上が平ら）
+  if(d<-.02)return .03;
+  const c=Math.max(-1,Math.min(1,(.345-d)/.365));return d>.345?.27:.035+.235*Math.pow(1-c*c,.375); // 外側の下り坂は、いちばん上の高さのまま
+}
+const v3TopMax=(x,z,r)=>{let h=v3TopY(x,z);for(let i=0;i<8;i++)h=Math.max(h,v3TopY(x+Math.cos(i*Math.PI/4)*r,z+Math.sin(i*Math.PI/4)*r));return h}; // 半径 r の物を置いたときの高さ
+/* 点 p を、画面で見える場所を変えずに（カメラへ向かう線の上で）テーブルの上の面まで持ち上げる */
+function v3Lift(p,r=.13){
+  const c=V3.cam.position,v=p.clone().sub(c);let q=p.clone(),h=0;
+  for(let i=0;i<5;i++){h=v3TopMax(q.x,q.z,r);q=c.clone().addScaledVector(v,(h-c.y)/v.y)}
+  q.y=v3TopMax(q.x,q.z,r);return q;
+}
 function v3Project(v,W,H){const p=v.clone().project(V3.cam);return[(p.x+1)/2*W,(1-p.y)/2*H]}
 /* 動き（チップがすべる・カードが配られてめくれる） */
 function v3Anim(obj,to,dur,opt={}){
@@ -4714,6 +4767,9 @@ function v3Sync(V,seatPos,W,H){
       const box=()=>{g.updateMatrixWorld(true);const b=new THREE.Box3().setFromObject(g),xs=[];for(const x of [b.min.x,b.max.x])for(const z of [b.min.z,b.max.z])xs.push(v3Project(new THREE.Vector3(x,b.min.y,z),W,H)[0]);return{b,x0:Math.min(...xs),x1:Math.max(...xs)}};
       let k=box();const s=Math.min(1,(fitR-fitL)/Math.max(1,k.x1-k.x0));g.scale.setScalar(s);
       k=box();g.position.x+=(fitR-k.x1)*(k.b.max.x-k.b.min.x)/Math.max(1,k.x1-k.x0);
+      // ふちのクッションは曲がっているので、色ごとの山を1つずつ、その場所の高さに載せる
+      const low=new Map();g.children.forEach(m=>{const i=m.userData.pile,l=low.get(i);if(!l||m.position.y<l.y)low.set(i,{y:m.position.y,x:m.position.x,z:m.position.z})});
+      g.children.forEach(m=>{const l=low.get(m.userData.pile);m.position.y+=.021-l.y+(v3TopMax(g.position.x+l.x*s,g.position.z+l.z*s,.12*s)-g.position.y)/s});
     }
   }else if(o.heroStk){V3.scene.remove(o.heroStk);o.heroStk=null;o.heroAmt=-1}
   V3.prev={hand:V.handNo,board:V.board.map(c=>typeof c==='string'?c:(c.r+c.s)),bets,pot:potAmt,phase:V.phase,potW:V3.potW.clone()};
@@ -4768,7 +4824,7 @@ function layout3D(){
   let [px,py]=[W/2,BR.b+52];
   for(const c of [[W/2,BR.b+52],[W/2,bt[1]-14],v3Project(fit.potPos,W,H),[BR.r+52,(BR.t+BR.b)/2+20],[BR.l-52,(BR.t+BR.b)/2+20]]){if(potFree(c)){[px,py]=c;break}}
   pl.style.left=px+'px';pl.style.top=py+'px';
-  V3.potW=v3Unproject(px,py-26,W,H)||new THREE.Vector3(0,0,V3_BZ+1);
+  V3.potW=v3Lift(v3Unproject(px,py-26,W,H)||new THREE.Vector3(0,0,V3_BZ+1));
   const potR=[px-48,py-44,px+48,py+14];
   // 賭けたチップ（とその下の金額の札）：名札の位置からテーブルの真ん中へ向かう線の上、名札のすぐ前。場のカード・名札・POTにかかるときは、線の上で前後にずらす
   const taken=[]; // 置き終わった金額の札とチップの範囲（ほかの人のカードの範囲も入れる）
@@ -4846,12 +4902,12 @@ function layout3D(){
       if(dd>len-.3)continue;
       const sp=wp.clone().addScaledVector(dir,dd).addScaledVector(side,sd),[bx,by]=v3Project(sp,W,H),ly=by+20*sz*k2;
       if(bx-lw<2||bx+lw>W-2)continue;
-      const cost=(ov(bx,ly,lw,lh,boardR)+ov(bx,by,lw*.8,lh,boardR))*3+plates.reduce((a,p)=>a+ov(bx,ly,lw,lh,p)+ov(bx,by-6,lw*.7,lh,p),0)+ov(bx,ly,lw,lh,potR)*2+taken.reduce((a,p)=>a+ov(bx,ly,lw,lh,p)*3+ov(bx,by-6,lw*.7,lh,p)*2,0)+(dd!==.7?1:0)+Math.abs(sd)*2; // 少しでも重なるより、名札の前から少し離れる方を選ぶ
+      const cost=(ov(bx,ly,lw,lh,boardR)+ov(bx,by,lw*.8,lh,boardR))*3+plates.reduce((a,p)=>a+ov(bx,ly,lw,lh,p)+ov(bx,by-6,lw*.7,lh,p),0)+ov(bx,ly,lw,lh,potR)*2+taken.reduce((a,p)=>a+ov(bx,ly,lw,lh,p)*3+ov(bx,by-6,lw*.7,lh,p)*2,0)+(dd!==.7?1:0)+Math.abs(sd)*2+(v3TopMax(sp.x,sp.z,.3)>.04?300:0); // ふちのクッションにかかる所は避ける。 少しでも重なるより、名札の前から少し離れる方を選ぶ
       if(cost<best){best=cost;pick=[sp,bx,by]}
       if(best<1)break;
     }
     if(!pick){const sp=wp.clone().addScaledVector(dir,Math.min(.7,len*.5)),[bx,by]=v3Project(sp,W,H);pick=[sp,bx,by]}
-    P.spot=pick[0];P.edge=wp;{const ly=pick[2]+20*sz*k2;taken.push([pick[1]-lw,ly-lh,pick[1]+lw,ly+lh],[pick[1]-lw*.7,pick[2]-6-lh,pick[1]+lw*.7,pick[2]-6+lh])}
+    P.spot=v3Lift(pick[0]);P.edge=v3Lift(wp);{const ly=pick[2]+20*sz*k2;taken.push([pick[1]-lw,ly-lh,pick[1]+lw,ly+lh],[pick[1]-lw*.7,pick[2]-6-lh,pick[1]+lw*.7,pick[2]-6+lh])}
     s.style.setProperty('--bx',((pick[1]-x)/(sz*k2))+'px');s.style.setProperty('--by',((pick[2]-y)/(sz*k2)+20)+'px');delete s.dataset.bx0; // 金額の札は3Dのチップの山のすぐ下
   });
   if(hero){
@@ -4863,7 +4919,7 @@ function layout3D(){
     const spot=v3Unproject(cx,cy,W,H)||new THREE.Vector3(0,0,V3.ez*.55),edge=v3Unproject(W/2,H-DH-hh*.4,W,H)||new THREE.Vector3(0,0,V3.ez+.4);
     hero.style.setProperty('--by',((cy+20-hy)/sz)+'px');hero.style.setProperty('--bx',((cx-W/2)/sz)+'px');delete hero.dataset.bx0;
     const hw=hero.querySelector('.oplate')?hero.querySelector('.oplate').offsetWidth*sz:150*sz,stk=v3Unproject(Math.max(30*sz,W/2-hw/2-34*sz),H-DH-hh*.32,W,H);
-    seatPos[hj]={spot,edge,stack:stk,hero:true,fitL:8*sz,fitR:W/2-hw/2-6*sz,W,H};
+    seatPos[hj]={spot:v3Lift(spot),edge:v3Lift(edge),stack:stk&&v3Lift(stk),hero:true,fitL:8*sz,fitR:W/2-hw/2-6*sz,W,H};
   }
   v3Sync(V,seatPos,W,H);
   return true;
