@@ -771,16 +771,10 @@ html[data-scr="home"] #bgx{background:var(--a-stacks) left -24px bottom -14px/cl
 .ncguide b{font-size:.68rem;padding:1px 7px;border-radius:999px;background:#e8c35a;color:#1a1408;letter-spacing:.04em}
 .card.ncard{background:linear-gradient(#fff,#ecebe5);display:grid;place-items:center}
 .card.ncard .nco{position:absolute;inset:0;display:grid;place-items:center;font-family:"Arial Black",sans-serif;font-size:.62em;letter-spacing:.04em;color:#b9b4a6}
-/* 評価を開くボタン */
-.rvbtn{display:flex;align-items:center;gap:11px;width:100%;margin:0 0 8px;padding:8px 13px;border:2.5px solid #ffd23f;border-radius:14px;background:linear-gradient(#3a3531,#211d1b);color:#fff;text-align:left;box-shadow:0 3px 0 #000}
-.rvbtn .rk,.rvtop .rk{font-size:1.25rem;padding:1px 9px}
-.rvt{flex:1;min-width:0}.rvt b{display:block;font-size:.92rem;font-weight:900}.rvt small{display:block;color:#ffd23f;font-size:.72rem;font-weight:800;line-height:1.35}
-.rvbtn em{font-style:normal;font-size:1.3rem}
-@media (orientation:landscape){.rvbtn{padding:7px 9px;gap:8px;margin-bottom:6px}.rvlg,.rvbtn em{display:none}.rvbtn .rk{font-size:1rem;padding:0 7px}.rvt b{font-size:.86rem}.rvt small{font-size:.66rem}}
-@media (orientation:landscape) and (max-height:520px){.rvt small{display:none}}
-.rvmini{position:absolute;left:6px;top:4px;z-index:7;display:flex;align-items:center;gap:5px;padding:4px 9px 4px 5px;border:1.5px solid rgba(255,210,63,.8);border-radius:999px;background:rgba(20,16,14,.88);color:#fff;font-size:.66rem;font-weight:800;pointer-events:auto}
-.rvmini .rk{font-size:.74rem;padding:0 5px}
+/* 評価を開くボタン：目立たせない（ユーザーの希望）。S〜E は開くまで出さない */
+.rvmini{position:absolute;left:8px;top:6px;z-index:7;padding:5px 11px;border:1px solid rgba(255,255,255,.22);border-radius:999px;background:rgba(20,16,14,.7);color:#cfc8c0;font-size:.68rem;font-weight:700;pointer-events:auto}
 /* 評価の画面 */
+.rvtop .rk{font-size:1.25rem;padding:1px 9px}
 .rvtop{padding-right:40px;display:flex;align-items:center;gap:12px;font-size:.86rem;font-weight:800}
 .rvi{padding:10px 12px;border-left:5px solid #777;border-radius:12px;background:rgba(255,255,255,.06)}
 .rvi.b-S{border-color:#ffd23f}.rvi.b-A{border-color:#4df09a}.rvi.b-B{border-color:#8ed0ff}.rvi.b-C{border-color:#f0d35a}.rvi.b-D{border-color:#ff9a4d}.rvi.b-E{border-color:#ff5b5b}
@@ -4122,7 +4116,7 @@ function dockHTML(V,i){
   if(V.phase==='done'){
     const prs=V.potResults&&V.potResults.length?V.potResults:V.players.filter(p=>p.won>0).map(w=>({label:'ポット',amount:w.won,winners:[w.name],hand:w.bestName}));
     return`${isOval(V)?'':sdHandsHTML(V,i)}<div class="results">${prs.map(r=>`<div class="w"><span class="plabel">${esc(r.label)} ${fmt(r.amount)}</span> → <b>${r.winners.map(esc).join('・')}</b>${r.split?'（分配）':''}${r.fold||r.hand?` <span class="rh">· ${r.fold?'全員フォールド':esc(r.hand)}</span>`:''}</div>`).join('')}</div>
-      ${rvBtnHTML(V,i)}<div class="actions">${rbs}${showBtns}${nextBtnHTML(V,i)}</div>`;
+      <div class="actions">${rbs}${showBtns}${nextBtnHTML(V,i)}</div>`;
   }
   const p=V.cur>=0?V.players[V.cur]:null;
   const mine=isMyTurn(V,i);
@@ -4385,12 +4379,10 @@ function rvSum(rv){
   if(w<3){const b=rv.list.find(x=>x.v==='good'||x.v==='semi');return{w,tx:b?`${STREET_JP[b.s]}のブラフは良い判断でした`:'見直すところはありません'}}
   return{w,tx:e.v==='miss'?`${st}にブラフのチャンスがありました`:e.v&&RV_V[e.v]?`${st}：${RV_V[e.v][0]}`:`${st}の${e.k==='call'?'コール':e.k==='fold'?'フォールド':'レイズ'}を見直しましょう`};
 }
-/* 評価を開くボタン。ハンドが終わったら「次のハンドへ」の上、次のハンド中は左上に小さく */
-function rvBtnHTML(V,i,mini){
-  const rv=V.lastHand&&myReview(V,i);if(!rv||!rv.list.length)return'';
-  const{w,tx}=rvSum(rv);if(w<0)return'';
-  return mini?`<button class="rvmini" id="review" aria-label="前のハンドの評価を見る">${rkBadge(w)}<span>前のハンド</span></button>`
-    :`<button class="rvbtn" id="review">${rkBadge(w)}<span class="rvt"><b><span class="rvlg">このハンドの</span>評価を見る</b><small>${esc(tx)}</small></span><em>›</em></button>`;
+/* 評価を開くボタン。ハンドが終わったあとも、次のハンド中も、左上に小さく */
+function rvBtnHTML(V,i){
+  const rv=V.lastHand&&myReview(V,i);
+  return rv&&rv.list.some(e=>rvRank(e)>=0)?'<button class="rvmini" id="review" aria-label="前のハンドの評価を見る">ハンド評価</button>':'';
 }
 function reviewHTML(V,i){
   const L=V.lastHand,rv=myReview(V,i);
@@ -5530,7 +5522,7 @@ function renderGame(){
       <div class="say ${APP.sayShown!==V.sayN?'flash':''}">${esc(V.say)}</div>
     </div></div>
     ${duelHTML(V)}
-    ${V.phase==='play'&&!APP.sheet?rvBtnHTML(V,i,true):''}
+    ${APP.sheet?'':rvBtnHTML(V,i)}
     </div>
     ${heroIn?'':meHTML(V,i)}
     <div class="dock ${isMyTurn(V,i)?'myturn':''}">${dockHTML(V,i)}</div>
