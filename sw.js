@@ -2,7 +2,7 @@
    - アプリ本体（poker.html など）：まずネットから最新を取りにいき、4秒待ってもだめなら保存してある分を出す
    - 字体（Google Fonts）と通信部品（unpkg）：一度読んだら保存して、次からは保存分を使う
    - 3Dのモデル（models/ の .glb）：3D表示をオンにした人だけが読む。一度読んだら保存分を使う */
-const V='holdem-cc50c3b05a';
+const V='holdem-72fa1430bf';
 const CORE=['./','index.html','poker.html','manifest.webmanifest','icon-180.png','icon-192.png','icon-512.png'];
 const EXT=['fonts.googleapis.com','fonts.gstatic.com','unpkg.com'];
 

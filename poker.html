@@ -140,13 +140,27 @@ button:active:not(:disabled){transform:translateY(1px) scale(.98)}
 .top .meta{flex:1;display:flex;justify-content:flex-end;color:var(--muted);font-size:.72rem;min-width:0;overflow:hidden;white-space:nowrap}
 .top .meta b{color:var(--ink);font-weight:500}
 /* トーナメント：2段（上＝レベルとブラインド、下＝次のレベルまでの残り）。狭い画面でもロゴに重ならない幅に収める */
-.top .meta .tbox{display:flex;flex-direction:column;align-items:flex-end;line-height:1.15;flex:none}
+.top .meta .tbox{display:flex;flex-direction:column;align-items:flex-end;line-height:1.15;flex:none;cursor:pointer}
 .top .meta .tlv{font-size:.66rem;white-space:nowrap}
 .top .meta .tlv b{color:var(--gold-hi)}
 .top .meta .tlv .num{color:var(--ink)}
 .top .meta .tclock{font-family:var(--f-num);color:var(--ink);font-size:.92rem;font-weight:700;letter-spacing:.02em}
 .top .meta .tclock.soon{color:#ff6b5e}
 .top .meta .tclock.paused{color:var(--muted)}
+/* 時計を押すと出る大きな時計（#app の外に置くので、画面を描き直しても消えない） */
+.tbig{position:fixed;inset:0;z-index:7900;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:16px;background:rgba(8,6,5,.95);color:#fff;font-family:var(--f-body);text-align:center;-webkit-user-select:none;user-select:none;cursor:pointer}
+.tbig .tb-lv{font-size:1.05rem;font-weight:800;color:var(--gold-hi)}
+.tbig .tb-clock{font-family:var(--f-num);font-size:min(30vw,22vh,9rem);font-weight:700;line-height:1;letter-spacing:.02em}
+.tbig .tb-clock.soon{color:#ff6b5e}.tbig .tb-clock.paused{color:#8a837c;font-size:min(18vw,14vh,5.5rem)}
+.tbig small{display:block;font-size:.74rem;color:#9a928b}
+.tbig .tb-bar{width:min(78vw,360px);height:7px;margin:8px 0 14px;border-radius:4px;background:#2a2522;overflow:hidden}
+.tbig .tb-bar i{display:block;height:100%;border-radius:4px;background:var(--gold-hi)}
+.tbig .tb-now{font-family:var(--f-num);font-size:min(9vw,2.1rem);font-weight:700}
+.tbig .tb-ante{font-size:.85rem;color:#cfc8c0}
+.tbig .tb-next{margin-top:10px;font-family:var(--f-num);font-size:1.05rem;color:#cfc8c0}
+.tbig .tb-left{margin-top:14px;font-size:.8rem;color:#9a928b}
+.tbig .tb-hint{position:absolute;bottom:calc(14px + env(safe-area-inset-bottom,0px));left:0;right:0;font-size:.7rem;color:#6f6862}
+@media (orientation:landscape) and (max-height:520px){.tbig{display:grid;grid-template-columns:auto auto;column-gap:7vw;align-content:center;justify-content:center;align-items:center}.tbig .tb-a,.tbig .tb-b{display:flex;flex-direction:column;align-items:center;gap:3px}.tbig .tb-clock{font-size:min(19vw,32vh)}.tbig .tb-bar{width:min(36vw,300px)}}
 .pass{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--line);border-radius:999px;padding:2px 10px;font-size:.72rem;color:var(--muted);max-width:34%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .dot{width:7px;height:7px;border-radius:50%;background:var(--ok);flex:none;box-shadow:0 0 6px var(--ok)}
 .dot.off{background:var(--danger);box-shadow:0 0 6px var(--danger)}
@@ -4539,17 +4553,46 @@ function roStatus(V){
 }
 /* 上のバー用の短い数字：1,000 以上は K（2,000→2K、1,500→1.5K） */
 const kfmt=n=>n<1000?String(n):String(+(n/1000).toFixed(2))+'K';
+/* 次のレベルまでの残りミリ秒。参加者は「受け取った時刻－送られてからの時間＋left」。
+   ホストと1台遊びは届いた状態がない（V._recv がない）ので、手元の G.tour.end から数える（前は描き直すまで数字が止まっていた） */
+function tourMs(V){const t=V.tour;if(t.paused)return t.left;
+  if(!V._recv&&G&&G.tour&&APP.role!=='player')return Math.max(0,G.tour.paused?G.tour.left:G.tour.end-Date.now());
+  return Math.max(0,(V._recv||Date.now())-(V._age||0)+t.left-Date.now())}
 /* トーナメントの時計：次のレベルまでの残り。画面全体は描き直さず、0.5秒ごとに数字だけ書きかえる */
 function tourClockTxt(V){
   APP.tourV=V;const t=V&&V.tour;if(!t)return'';
   if(t.paused)return'停止中';
-  const ms=Math.max(0,(V._recv||Date.now())-(V._age||0)+t.left-Date.now());
+  const ms=tourMs(V);
   if(ms<=0)return'次でUP';
   const s=Math.ceil(ms/1000);return`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`;
 }
 setInterval(()=>{const el=document.getElementById('tclock'),V=APP.tourV;if(!el||!V||!V.tour)return;
   const tx=tourClockTxt(V);if(el.textContent!==tx)el.textContent=tx;
   el.classList.toggle('paused',!!V.tour.paused);el.classList.toggle('soon',!V.tour.paused&&/^0:|次/.test(tx))},500);
+/* 大きな時計：右上の時計を押すと画面いっぱいに出す。自分の画面だけのもので、ほかの人には何も送らない。
+   どこかを押すと閉じる。自分の番が新しく来たとき・トーナメントでなくなったとき・ゲーム画面を出たときも閉じる */
+const tourMine=V=>{const p=V&&V.cur>=0&&V.phase==='play'&&V.players[V.cur];if(!p||APP.spectator)return false;return APP.role==='local'?p.kind==='human':p.pid===APP.pid};
+function tourBigHTML(V){
+  const t=V.tour,tx=tourClockTxt(V),ms=tourMs(V);
+  const all=(t.lvMin||1)*60000,pc=Math.max(0,Math.min(100,100*ms/all)),alive=V.players.filter(p=>!p.place&&!p.out&&!p.kicked);
+  const avg=alive.length?Math.round(alive.reduce((a,p)=>a+p.chips+(p.bet||0),0)/alive.length):0,n=t.next||{};
+  const cls=t.paused?'paused':/^0:|次/.test(tx)?'soon':'';
+  return`<div class="tb-a"><div class="tb-lv">レベル ${t.lv+1}</div><div class="tb-clock ${cls}">${tx}</div><small>${t.paused?'一時停止しています':'次のレベルまで'}</small><div class="tb-bar"><i style="width:${pc.toFixed(1)}%"></i></div></div>`+
+    `<div class="tb-b"><small>いまのブラインド</small><div class="tb-now">${fmt(V.sb)} / ${fmt(V.bb)}</div>${t.ante?`<div class="tb-ante">アンティ ${fmt(t.ante)}</div>`:''}`+
+    `${n.bb?`<small style="margin-top:10px">次のレベル</small><div class="tb-next" style="margin-top:0">${fmt(n.sb)} / ${fmt(n.bb)}${n.ante?` ・ アンティ ${fmt(n.ante)}`:''}</div>`:''}`+
+    `<div class="tb-left">残り ${alive.length}人 ・ 平均 ${fmt(avg)}</div></div><div class="tb-hint">どこかを押すと閉じます</div>`;
+}
+function tourBigOpen(){
+  const V=APP.tourV;if(!V||!V.tour)return;tourBigClose();buzz(8);
+  const d=document.createElement('div');d.className='tbig';d.id='tbig';d.setAttribute('role','dialog');d.setAttribute('aria-label','トーナメントの時計');
+  d.innerHTML=tourBigHTML(V);d.onclick=tourBigClose;document.body.appendChild(d);
+  APP.tbigTurn=tourMine(V)?V.turnId:null;
+}
+function tourBigClose(){const d=document.getElementById('tbig');if(d)d.remove()}
+setInterval(()=>{const d=document.getElementById('tbig');if(!d)return;const V=APP.tourV;
+  if(!V||!V.tour||APP.screen!=='game'||(tourMine(V)&&V.turnId!==APP.tbigTurn)){tourBigClose();return}
+  if(!tourMine(V))APP.tbigTurn=null;
+  const h=tourBigHTML(V);if(d.innerHTML!==h)d.innerHTML=h},500);
 /* 次のハンドを自動で配る（オンラインのホストだけ）。ハンドが終わったら G.autoAt に配る時刻を決め、その時刻になったら配る。
    トーナメントの一時停止中・決着したとき・オフのときは決めない（決めてあれば消す） */
 setInterval(()=>{
@@ -5507,7 +5550,7 @@ function renderGame(){
     <div class="top">
       <span class="logo-mini" role="img" aria-label="Hold'em"></span>
       ${APP.role!=='local'?`<span class="pass"><span class="dot ${APP.connected?'':'off'}"></span>${esc(APP.pass)}</span>`:''}
-      <span class="meta">${V.tour?`<span class="tbox"><span class="tlv">Lv<b class="num">${V.tour.lv+1}</b> <span class="num">${kfmt(V.sb)}/${kfmt(V.bb)}</span></span><span class="tclock" id="tclock">${tourClockTxt(V)}</span></span>`:`<span>#<b class="num">${V.handNo}</b></span><span>BB <b class="num">${fmt(V.bb)}</b></span>`}<span class="cnt"><b class="num">${alive}</b>人</span>${V.watchers?`<span>観戦<b class="num">${V.watchers}</b></span>`:''}${APP.spectator?'<span class="tag c">観戦中</span>':''}</span>
+      <span class="meta">${V.tour?`<span class="tbox" id="tbox" role="button" aria-label="時計を大きく見る"><span class="tlv">Lv<b class="num">${V.tour.lv+1}</b> <span class="num">${kfmt(V.sb)}/${kfmt(V.bb)}</span></span><span class="tclock" id="tclock">${tourClockTxt(V)}</span></span>`:`<span>#<b class="num">${V.handNo}</b></span><span>BB <b class="num">${fmt(V.bb)}</b></span>`}<span class="cnt"><b class="num">${alive}</b>人</span>${V.watchers?`<span>観戦<b class="num">${V.watchers}</b></span>`:''}${APP.spectator?'<span class="tag c">観戦中</span>':''}</span>
       <button class="ledger-btn" id="ledger-open" aria-label="収支を見る">収支${i>=0?`<b class="num ${ledger(V,V.players[i]).net>0?'plus':ledger(V,V.players[i]).net<0?'minus':''}">${signed(ledger(V,V.players[i]).net)}</b>`:''}<i class="ico ico-stats"></i></button>
       <button class="icon-btn" id="menu" aria-label="設定（音・参加者の管理・ゲームをやめる）"><i class="ico ico-gear"></i></button>
     </div>
@@ -5927,6 +5970,7 @@ function bindGame(V,i){
   $$('#app [data-j] .oplate,#app .seat[data-j]').forEach(el=>el.onclick=()=>{APP.psJ=+el.closest('[data-j]').dataset.j;APP.sheet='pstat';buzz(8);render()}); // 名札：その人の今日のプレイ
   bindPhotos(); // 名札の写真：大きく見る
   on('#ledger-open',()=>{APP.sheet='ledger';render()});
+  on('#tbox',tourBigOpen);
   on('#tpause',()=>{if(!G||!G.tour)return;tourPause(!G.tour.paused);buzz(8);changed()});
   on('#invite',e=>shareInvite(e&&e.currentTarget));
   $$('[data-peek]').forEach(b=>b.onclick=()=>{if(APP.role!=='host')return;setPeek(b.dataset.peek);buzz(8)});
