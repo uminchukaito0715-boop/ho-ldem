@@ -879,6 +879,7 @@ details.rules .tourprev span.ante{color:var(--gold-hi)}
 .oseat .ocards .card:nth-child(1){transform:rotate(-8deg)}
 .oseat .ocards .card:nth-child(2){transform:rotate(7deg);margin-left:-5px}
 .oseat.open .ocards{--cw:26px}
+.oseat.folded .ocards{opacity:.88} /* 降りた人の手札（見せるときだけ出る） */
 .oseat .ocards .card.win{transform:translateY(-3px)}
 .oplate{position:relative;display:flex;align-items:center;width:100%;height:36px;border-radius:999px;}
 .oav{flex:none;border-radius:50%;display:grid;place-items:center;}
@@ -2054,6 +2055,7 @@ async function decryptPeek(S){
 }
 /* 見せてもらえた手札を、表示用の peek として席に付ける（自分の席と、もう見えている手札は除く） */
 function withPeek(V){
+  if(V&&V.players&&cpuOpen()&&(G.phase==='done'||G.phase==='over'))return withCpuHands(V);
   let pk=APP.role==='player'&&APP.peek;
   // ホストがトーナメントで脱落したとき：ホストは全員の手札を持っているので、暗号にせずそのまま見せる（見てよい人のルールは観戦者と同じ）
   if(APP.role==='host'&&G&&G.tour){const me=G.players.find(p=>p.pid===APP.pid);if(me&&me.out&&me.place>0)pk=peekPayload()}
@@ -2844,6 +2846,7 @@ function noteHand(ws){
   if(G.showdown)G.players.forEach(p=>{if(p.best&&p.shown&&p.best.score&&(!T.best||cmp(p.best.score,T.best.score)>0))T.best={score:p.best.score,name:p.best.name,who:p.name,no:G.handNo}});
   G.lastHand={no:G.handNo,board:NC()?[]:G.board.map(key),acts:(G.hist||[]).filter(h=>h.txt).map(h=>({s:h.st,n:G.players[h.id].name,t:h.txt})),
     shown:G.players.filter(p=>p.shown&&!p.folded&&!p.out).map(p=>({n:p.name,c:p.hand.map(key),h:p.best?p.best.name:''})),res:G.potResults||[]};
+  if(cpuOpen())G.lastHand.cpu=G.players.filter(p=>p.kind==='cpu'&&!p.shown&&!p.out&&p.hand.length===2).map(p=>({n:p.name,c:p.hand.map(key),h:p.folded?'フォールド':p.mucked&&p.best?p.best.name:''}));
   G.review={};
   psNote();
   G.players.forEach(p=>{if(p.kind==='cpu'||!p.hand.length)return;G.review[p.pid]={h:G.handNo,c:p.hand.map(key),list:rvList(p.id)}});
@@ -2907,6 +2910,15 @@ const canAct=p=>!p.out&&!p.folded&&!p.allin;
 const needs=p=>canAct(p)&&(!p.acted||p.bet<G.currentBet);
 const potG=()=>G.players.reduce((s,p)=>s+p.total,0);
 const localHumans=()=>G.players.filter(p=>p.kind==='local');
+/* CPU対戦（この端末で人が1人だけ）：ハンドが終わったら、負けたCPU・降りたCPUの手札も見せる。
+   表示だけの追加で、p.shown は変えない（今日の記録・ハンドの評価・CPUの考え方には使わない） */
+const cpuOpen=()=>!!G&&APP.role==='local'&&!NC()&&localHumans().length===1;
+function withCpuHands(V){
+  return{...V,players:V.players.map((p,j)=>{const q=G.players[j];
+    if(!q||q.kind!=='cpu'||p.out||p.show||q.hand.length!==2)return p;
+    const c=q.hand.map(key);
+    return q.mucked&&q.best?{...p,show:c,bestName:q.best.name,lastAction:''}:{...p,peek:c}})};
+}
 function nextIdx(from,pred){const n=G.players.length;for(let k=1;k<=n;k++){const i=((from+k)%n+n)%n;if(pred(G.players[i]))return i}return -1}
 function log(text,kind=''){G.log.push({text,kind});if(G.log.length>200)G.log.shift()}
 const cardsTxt=cs=>cs.map(c=>RL(c.r)+SUIT[c.s]).join(' ');
@@ -3298,7 +3310,7 @@ function showdown(staged){
   res.forEach(awardPot);
   live.forEach(p=>{
     if(G.tabled||p.won>0){p.shown=true;log(`${p.name}: ${cardsTxt(p.hand)} → ${p.best.name}`)}
-    else{p.mucked=true;p.lastAction='マック';log(`${p.name}: マック`)}
+    else{p.mucked=true;p.lastAction='マック';log(cpuOpen()&&p.kind==='cpu'?`${p.name}: ${cardsTxt(p.hand)} → ${p.best.name}`:`${p.name}: マック`)}
   });
   finishHand();
 }
@@ -3411,10 +3423,11 @@ function aiNote(p,type,to){
     try{
       const live=G.players.filter(q=>q!==p&&!q.out&&!q.folded),act2=live.filter(q=>G.hist.some(h=>h.id===q.id&&h.st==='preflop'&&(h.t==='call'||h.t==='raise')));
       const opps=pre&&act2.length?act2:live;
-      eq=aiEquity(p,opps,G.board,aiIters(opps.length));
+      eq=aiEquity(p,opps,G.board,aiIters(opps.length),null,true);
       rv=pre?rvPre(p,t,toCall):rvPost(p,t,to,eq,live);
     }catch(e){}
   }
+  if(!pre&&toCall>0){const s=aiStat(p);s.fb=(s.fb||0)+1;if(t==='fold')s.ff=(s.ff||0)+1} // ベットされた回数と、降りた回数
   G.hist.push({id:p.id,st:G.street,bl:G.board.length,t,to:to||0,pot,call:toCall,
     lv:G.hist.filter(h=>h.st===G.street&&h.t==='raise').length,
     size:t==='raise'?(to-G.currentBet)/Math.max(pot+toCall,1):0,behind:pre?aiBehind(p):0,bb:G.bb,live:G.players.filter(q=>!q.out).length,eq,rv,odds:toCall>0?toCall/(pot+toCall):0});
@@ -3488,7 +3501,7 @@ function rvPost(p,t,to,eq,live){
   else if(eq>=RV_BLUFF[m])return{g:rvStep(eq*100+(n-1)*8,[65,55,45,35,25])};
   const b=to-p.bet,F=rvFold(p,live,to),dr=F.B.d[AI_IX[key(p.hand[0])+key(p.hand[1])]]?1:0;
   // 降りてほしい割合：打ったときと打たないときの得が同じになる割合。コールされても引いて勝てる分（eqc）も入れる
-  const eqc=aiEquity(p,live,G.board,aiIters(n),(w,q)=>{const c=F.th.get(q);if(c>=0)for(let i=0;i<w.length;i++)if(F.B.h[i]>=0&&F.weak(i,c))w[i]*=F.B.d[i]?.7:.4;return w});
+  const eqc=aiEquity(p,live,G.board,aiIters(n),(w,q)=>{const c=F.th.get(q);if(c>=0)for(let i=0;i<w.length;i++)if(F.B.h[i]>=0&&F.weak(i,c))w[i]*=F.B.d[i]?.7:.4;return w},true);
   const X=eqc*(pot+2*b)-b,C0=t==='check'?eq*pot:riv?0:eq*pot*.5,nd=lim((C0-X)/Math.max(pot-X,1),0,1),d=(F.fe-nd)*100;
   const o={fe:Math.round(F.fe*100),nd:Math.round(nd*100),n,dr,b,pot};
   if(t==='check')return d>=RV_MISS&&n<=2?{...o,v:'miss',g:d>=RV_MISS+12?4:3}:{...o,v:'skip',g:d>=8?1:0};
@@ -3505,6 +3518,29 @@ function aiStat(p){G.aiS=G.aiS||{};return G.aiS[p.id]=G.aiS[p.id]||{hands:0,vp:0
 /* プリフロップで、自分のあとにBBまで何人残っているか */
 function aiBehind(p){if(p.id===G.bbI)return 0;let k=0,i=p.id;do{i=nextIdx(i,q=>!q.out);k++}while(i!==G.bbI&&k<30);return k}
 
+/* 相手がベットに降りやすいか（1＝ふつう、小さいほど降りない）。フロップ以降の公開されたアクションだけで数える */
+function aiHabit(q){const s=aiStat(q);return lim(((s.ff||0)+5.04)/((s.fb||0)+12)/.42,.3,1.7)}
+/* 役の強さを1つの数にする速い計算（5〜7枚）。順位は best＋cmp と同じ（cpulevel.test.js で照合） */
+const F_C=new Uint8Array(15),F_M={s:0,h:1,d:2,c:3},F_S=new Int32Array(4),F_N=new Int32Array(4);
+const aiStr=m=>{m|=(m>>14)&1?2:0;for(let t=14;t>=5;t--)if(((m>>(t-4))&31)===31)return t;return 0};
+function aiFast(cs){
+  F_C.fill(0);F_S.fill(0);F_N.fill(0);let m=0;
+  for(const c of cs){F_C[c.r]++;const s=F_M[c.s];F_S[s]|=1<<c.r;F_N[s]++;m|=1<<c.r}
+  let fl=-1;for(let i=0;i<4;i++)if(F_N[i]>=5)fl=i;
+  if(fl>=0){const t=aiStr(F_S[fl]);if(t)return 8*1048576+t}
+  let q=0,t1=0,t2=0,p1=0,p2=0;
+  for(let r=14;r>1;r--){const n=F_C[r];if(n===4)q=q||r;else if(n===3){if(!t1)t1=r;else if(!t2)t2=r}else if(n===2){if(!p1)p1=r;else if(!p2)p2=r}}
+  const top=(mask,n,x,y)=>{let v=0;for(let r=14;r>1&&n;r--)if((mask>>r)&1&&r!==x&&r!==y){v=v*16+r;n--}while(n-->0)v*=16;return v};
+  if(q)return 7*1048576+q*16+top(m,1,q);
+  if(t1&&(t2||p1))return 6*1048576+t1*16+Math.max(t2,p1);
+  if(fl>=0)return 5*1048576+top(F_S[fl],5);
+  const st=aiStr(m);if(st)return 4*1048576+st;
+  if(t1)return 3*1048576+t1*256+top(m,2,t1);
+  if(p2)return 2*1048576+(p1*16+p2)*16+top(m,1,p1,p2);
+  if(p1)return 1048576+p1*4096+top(m,3,p1);
+  return top(m,5);
+}
+
 /* 場ごとに、全組み合わせの役の強さを 0〜1 の順位にする（dはドローの有無） */
 function aiBoard(board){
   const id=board.map(key).join();G.aiCache=G.aiCache||{};
@@ -3515,8 +3551,7 @@ function aiBoard(board){
   const bs=new Set(board.map(c=>c.r)),base=straight4(bs);
   AI_C.forEach((c,i)=>{
     if(used.has(c.ka)||used.has(c.kb))return;
-    const s=best([c.a,c.b].concat(board)).score;
-    v[i]=s.reduce((x,y)=>x*15+y,0)*Math.pow(15,6-s.length);list.push({i,v:v[i]});
+    v[i]=aiFast([c.a,c.b].concat(board));list.push({i,v:v[i]});
     if(board.length<5){
       const fd=[c.a,c.b].some(x=>(count[x.s]||0)+(c.a.s===c.b.s?1:0)+1>=4&&(count[x.s]||0)<4);
       const sd=!base&&straight4(new Set([...bs,c.a.r,c.b.r]));
@@ -3528,8 +3563,17 @@ function aiBoard(board){
   return G.aiCache[id]={h,v,d};
 }
 
-/* 公開されたアクションから、その人が持っていそうな手の重みを出す */
-function aiRange(p){
+/* 実際の打ち方：いろいろなタイプのCPU同士の対戦で、その強さの手を持った人が何割ベット（b）・コール（c）したか。
+   並びは［ドロー, 強さ0〜0.1, 0.1〜0.2, … 0.9〜1］。ハンドの評価の勝率に使う */
+const AI_ACT={
+  flop:{b:[.59,.34,.36,.33,.37,.31,.29,.33,.43,.56,.69],c:[.86,.12,.19,.32,.49,.54,.61,.62,.73,.92,.89]},
+  turn:{b:[.6,.49,.48,.48,.42,.35,.33,.38,.5,.59,.72],c:[.76,.1,.13,.2,.24,.3,.33,.36,.57,.9,.87]},
+  river:{b:[.5,.48,.47,.45,.44,.37,.31,.41,.48,.56,.68],c:[.5,.02,.04,.07,.13,.13,.14,.2,.42,.88,.86]}};
+/* オープンにコールする手の広さ：レイズした人の席が後ろ（広いレンジ）ほど、コールも広い */
+function aiFlat(p){const o=G.hist.find(x=>x.st==='preflop'&&x.t==='raise'),w=o?aiOpen(o.behind,o.live):25;return p.id===G.bbI?lim(w*1.3,24,62):lim(w*.75,13,38)}
+/* 公開されたアクションから、その人が持っていそうな手の重みを出す。
+   real＝フロップ以降を実際の打ち方（AI_ACT）で読む。ハンドの評価用で、CPUの判断には使わない（使っても強くならなかった） */
+function aiRange(p,real){
   const w=new Float64Array(AI_C.length).fill(1),st=aiStat(p);
   const loose=st.hands>=12?lim((st.vp/st.hands)/.24,.75,1.6):1;
   for(const h of (G.hist||[])){
@@ -3540,7 +3584,7 @@ function aiRange(p){
         const bbs=h.to/h.bb;
         if(h.lv===0)wid=bbs<=15&&bbs>=8?aiPush(h.behind,h.live,bbs):aiOpen(h.behind,h.live)*Math.pow(2.5/Math.max(bbs,1.5),.5)*loose;
         else wid=(h.lv===1?9:h.lv===2?3.5:2)*loose;
-      }else if(h.t==='call'){cap=(h.lv===0?45:h.lv===1?(p.id===G.bbI?55:35):h.lv===2?12:4)*loose;top=h.lv===0?8:cap*.12}
+      }else if(h.t==='call'){cap=(h.lv===0?45:h.lv===1?aiFlat(p):h.lv===2?12:4)*loose;top=h.lv===0?8:cap*.12}
       else if(h.t==='check'){top=8;cap=100}
       else continue;
       for(let i=0;i<w.length;i++){
@@ -3550,6 +3594,15 @@ function aiRange(p){
       continue;
     }
     const B=aiBoard(G.board.slice(0,h.bl));
+    if(real){
+      const T=AI_ACT[h.st]||AI_ACT.river;
+      for(let i=0;i<w.length;i++){
+        const v=B.h[i];if(v<0)continue;
+        const b=B.d[i]?0:1+Math.min(9,Math.floor(v*10));
+        w[i]*=h.t==='raise'?(h.lv>0?(v>=.9?1:b===0?.8:v>=.8?.15:.04):T.b[b]):h.t==='call'?T.c[b]:1-T.b[b];
+      }
+      continue;
+    }
     const vt=(h.t==='raise'?.72+.1*Math.min(h.size,1.5):0)+(h.lv>0?.06:0),ct=.4+.15*Math.min(h.call/Math.max(h.pot,1),1);
     for(let i=0;i<w.length;i++){
       const v=B.h[i],dr=B.d[i];if(v<0)continue;
@@ -3562,9 +3615,9 @@ function aiRange(p){
 }
 
 /* 相手のレンジを相手にした勝率 */
-function aiEquity(p,opps,board,iters,wf){ // wf：相手のレンジをさらに絞るとき（降りずに残った手だけを相手にした勝率など）
+function aiEquity(p,opps,board,iters,wf,real){ // wf：相手のレンジをさらに絞るとき（降りずに残った手だけを相手にした勝率など）
   const known=new Set([...p.hand,...board].map(key));
-  const sp=opps.map(q=>{const w=wf?wf(aiRange(q),q):aiRange(q),cum=new Float64Array(w.length);let s=0;for(let i=0;i<w.length;i++){const c=AI_C[i];if(!known.has(c.ka)&&!known.has(c.kb))s+=w[i];cum[i]=s}return{cum,s}});
+  const sp=opps.map(q=>{const w=wf?wf(aiRange(q,real),q):aiRange(q,real),cum=new Float64Array(w.length);let s=0;for(let i=0;i<w.length;i++){const c=AI_C[i];if(!known.has(c.ka)&&!known.has(c.kb))s+=w[i];cum[i]=s}return{cum,s}});
   const deck=newDeck().filter(c=>!known.has(key(c)));
   const need=5-board.length,B=need?null:aiBoard(board),mine=B?B.v[AI_IX[key(p.hand[0])+key(p.hand[1])]]:0;let win=0,done=0;
   for(let it=0;it<iters;it++){
@@ -3588,9 +3641,9 @@ function aiEquity(p,opps,board,iters,wf){ // wf：相手のレンジをさらに
     }
     const b=board.slice();
     for(let i=0;b.length<board.length+need;i++){const j=i+(Math.random()*(deck.length-i)|0);[deck[i],deck[j]]=[deck[j],deck[i]];if(!used.has(key(deck[i])))b.push(deck[i])}
-    const me=best(p.hand.concat(b)).score;
+    const me=aiFast(p.hand.concat(b));
     let beat=false,ties=0;
-    for(const c of hs){const r=cmp(best([c.a,c.b].concat(b)).score,me);if(r>0){beat=true;break}if(r===0)ties++}
+    for(const c of hs){const r=aiFast([c.a,c.b].concat(b))-me;if(r>0){beat=true;break}if(r===0)ties++}
     done++;if(!beat)win+=1/(ties+1);
   }
   return done?win/done:.5;
@@ -3802,6 +3855,83 @@ function aiPost(p,rb,toCall){
   return{t:'fold'};
 }
 
+/* 降りない相手への打ち方：チェック・コール・降りる・何通りかの額のベットの「得」を、同じ見本の対決で比べて選ぶ。
+   標準タイプが、相手があまり降りない（aiSticky）とわかったときだけ使う。
+   だれにでも使うと今までの標準（aiPost）に負けたので、入れかえずに使い分けている（2026-12-25 に測定） */
+const aiSticky=p=>{const o=G.players.filter(q=>q!==p&&!q.out&&!q.folded);return o.length>0&&o.reduce((x,q)=>x+aiHabit(q),0)/o.length<.85};
+function aiPostEV(p,rb,toCall){
+  const board=G.board,B=aiBoard(board),riv=board.length>=5,left=5-board.length,pot=potG(),known=new Set([...p.hand,...board].map(key));
+  const opps=G.players.filter(q=>q!==p&&!q.out&&!q.folded),n=opps.length,ip=opps.every(q=>seatOrder(q)<seatOrder(p));
+  const ix=AI_IX[key(p.hand[0])+key(p.hand[1])],draw=!riv&&!!B.d[ix];
+  // 相手ごとの手のレンジと、その中での強さの順位（弱い手から降りると考える）
+  const sp=opps.map(q=>{
+    const w=aiRange(q),cum=new Float64Array(w.length),bk=new Float64Array(1002),cv=new Uint16Array(w.length);let s=0;
+    for(let i=0;i<w.length;i++){
+      const c=AI_C[i];
+      if(!known.has(c.ka)&&!known.has(c.kb)&&B.h[i]>=0){s+=w[i];cv[i]=Math.min(1000,Math.round((B.h[i]+(!riv&&B.d[i]?.22:0))*1000));bk[cv[i]+1]+=w[i]}
+      cum[i]=s;
+    }
+    for(let i=1;i<1002;i++)bk[i]+=bk[i-1];
+    return{cum,s,bk,cv,hb:aiHabit(q)};
+  });
+  // 見本の対決：Q＝相手の手の順位、S＝相手の役、M＝自分の役
+  const N=n>=4?220:n>=2?360:500,Q=new Float64Array(N*n),S=new Float64Array(N*n),M=new Float64Array(N),deck=newDeck().filter(c=>!known.has(key(c)));let m=0,sh=0;
+  for(let it=0;it<N;it++){
+    const used=new Set(),hs=[];
+    for(const o of sp){
+      let got=-1;
+      for(let t=0;t<25&&got<0;t++){
+        const x=Math.random()*o.s;let a=0,b=o.cum.length-1;
+        while(a<b){const k=(a+b)>>1;if(o.cum[k]<=x)a=k+1;else b=k}
+        const c=AI_C[a];if(!known.has(c.ka)&&!known.has(c.kb)&&!used.has(c.ka)&&!used.has(c.kb))got=a;
+      }
+      if(got<0)break;
+      used.add(AI_C[got].ka);used.add(AI_C[got].kb);hs.push(got);
+    }
+    if(hs.length<n)continue;
+    const b=board.slice();
+    for(let i=0;b.length<5;i++){const j=i+(Math.random()*(deck.length-i)|0);[deck[i],deck[j]]=[deck[j],deck[i]];if(!used.has(key(deck[i])))b.push(deck[i])}
+    M[m]=riv?B.v[ix]:aiFast(p.hand.concat(b));let w=1,t=1;
+    hs.forEach((i,j)=>{
+      const o=sp[j],v=riv?B.v[i]:aiFast([AI_C[i].a,AI_C[i].b].concat(b)),c=o.cv[i];
+      S[m*n+j]=v;Q[m*n+j]=(o.bk[c]+Math.random()*(o.bk[c+1]-o.bk[c]))/o.s;if(v>M[m])w=0;else if(v===M[m])t++;
+    });
+    sh+=w/t;m++;
+  }
+  const eq=m?sh/m:.5,odds=toCall/(pot+toCall);p.aiEq=eq;
+  // 勝率をどれだけ得に変えられるか：あとに動く人は100%くらい、先に動く人は82〜88%。ドローは少し足す
+  const R=(riv?1:ip?1.02:left===1?.88:.82)+(draw?.05:0);
+  // このあとのラウンドの分：強い手はさらに取れ、弱い手はさらに失う
+  const fut=(e,P)=>riv?0:.2*left*(e-1/(n+1)-(ip?0:.03))*P;
+  const evBet=to=>{
+    const a=to-p.bet,all=a>=p.chips,c=opps.map(q=>Math.max(0,Math.min(to-q.bet,q.chips)));
+    const F=c.map((x,j)=>{if(!x)return 0;const r=x/(pot+a+x);return lim((.08+1.3*r+(riv?.05:0)-(left===2&&r<.24?.1:0))*sp[j].hb*(toCall>0?.8:1),.04,.85)}); // 相手が降りる割合
+    const rz=all||riv?1:Math.min(R,1);let ev=0,cs=0,cp=0,cn=0;
+    for(let k=0;k<m;k++){
+      let sum=0,any=0,w=1,t=1,re=0;
+      for(let j=0;j<n;j++){const q=Q[k*n+j];if(q<F[j])continue;any=1;sum+=c[j];if(q>.94)re=1;const v=S[k*n+j];if(v>M[k])w=0;else if(v===M[k])t++}
+      if(any){cs+=w/t;cp+=pot+a+sum;cn++}
+      ev+=!any?pot:w/t*rz*(re&&!all&&eq<.7?.6:1)*(pot+a+sum)-a;
+    }
+    if(cn&&!all)ev+=fut(cs/cn,cp);
+    return ev/Math.max(m,1);
+  };
+  // 自分のレンジの中での位置：0に近いほど、自分が持ちうる手の中で上のほう
+  const mine=aiRange(p),hv=B.h[ix]+(draw?.12:0);let tot=0,better=0;
+  for(let i=0;i<mine.length;i++){if(B.h[i]<0)continue;tot+=mine[i];if(B.h[i]+(!riv&&B.d[i]?.12:0)>hv)better+=mine[i]}
+  const tile=better/Math.max(tot,1),callEV=eq*R*(pot+toCall)-toCall;
+  let out={t:'call'};
+  if(toCall>0&&callEV<=(Math.random()-.5)*.02*pot&&!(n===1&&tile<=(1-Math.min(1,toCall/Math.max(pot,1)))*.9&&eq*R>=odds*.7))out={t:'fold'};
+  let top=toCall>0?Math.max(0,callEV):eq*(ip?1:.88)*pot+.6*fut(eq,pot);
+  if(eq<.4&&!draw&&tile<.5)top+=.1*pot; // 自分のレンジの上のほうの手は、ブラフに使わない
+  if(rb){
+    const eff=aiEff(p,opps),tos=toCall>0?[.6,1].map(f=>G.currentBet+(pot+toCall)*f):[.33,.6,.9,1.3].map(f=>pot*f);
+    if(eff<=G.currentBet+(pot+toCall)*2)tos.push(rb.max);
+    for(const x of tos){const to=aiTo(p,rb,Math.min(x,rb.max)),e=evBet(to)+(Math.random()-.5)*.03*pot;if(e>top){top=e;out={t:'raise',to}}}
+  }
+  return out;
+}
+
 /* ---------- CPUのタイプ（CPUと対戦・待合室で1人ずつ選ぶ） ----------
    std＝標準（戦略表どおり。今までのCPU）。ほかの4つは、標準の考え方をもとに
    「参加する手の広さ」「レイズにするかコールにするか」「フロップ以降に賭ける回数・ブラフの量」を変える。
@@ -3869,7 +3999,7 @@ function cpuAct(){
   let d;
   try{
     if(G.street==='preflop')d=(S&&aiPreStyle(p,rb,toCall,S))||aiPre(p,rb,toCall);
-    else{d=aiPost(p,rb,toCall);if(S)d=aiPostStyle(p,rb,toCall,d,S)}
+    else{d=(p.style==='std'&&aiSticky(p)?aiPostEV:aiPost)(p,rb,toCall);if(S)d=aiPostStyle(p,rb,toCall,d,S)}
   }
   catch(e){d={t:toCall>0?'fold':'call'}}
   act(d.t,d.to);
@@ -4480,7 +4610,7 @@ function reviewHTML(V,i){
     ${rv.list.length?'<p class="note">どれも目安です。プリフロップは席ごとの参加の目安（ヨコサワ式）、フロップ以降は、みんなに見えていたアクションから相手の手を読んだ推定です。伏せられた手札は使っていません。</p>':''}`
     :L.board.length?`<div class="rv-board">${L.board.map(c=>cardHTML(c,null)).join('')}</div>`:''}
     <details class="rvd" ${rv&&rv.list.length?'':'open'}><summary>アクションと結果</summary>
-    ${(L.shown||[]).length?`<div class="rv-sec"><b>公開された手札</b>${L.shown.map(s=>`<div class="rv-row"><span>${esc(s.n)}</span><span class="rv-cards">${s.c.map(c=>cardHTML(c,null)).join('')}</span><span>${esc(s.h)}</span></div>`).join('')}</div>`:''}
+    ${(L.shown||[]).concat(L.cpu||[]).length?`<div class="rv-sec"><b>公開された手札</b>${(L.shown||[]).concat(L.cpu||[]).map(s=>`<div class="rv-row"><span>${esc(s.n)}</span><span class="rv-cards">${s.c.map(c=>cardHTML(c,null)).join('')}</span><span>${esc(s.h)}</span></div>`).join('')}</div>`:''}
     <div class="rv-sec"><b>アクション</b>${['preflop','flop','turn','river'].filter(s=>by(s).length).map(s=>`<div class="rv-st"><em>${STREET_JP[s]}</em>${by(s).map(a=>`<span>${esc(a.n)}: ${esc(a.t)}</span>`).join('')}</div>`).join('')}</div>
     <div class="rv-sec"><b>結果</b>${(L.res||[]).map(r=>`<div class="rv-row"><span>${esc(r.label)} ${fmt(r.amount)}</span><span>${r.winners.map(esc).join('・')}</span><span>${r.fold?'全員フォールド':esc(r.hand||'')}</span></div>`).join('')}</div></details>
     <button class="plain" id="close">とじる</button>
@@ -5349,10 +5479,10 @@ function v3Sync(V,seatPos,W,H){
         if(newHand&&!up){m.position.copy(deck);m.rotation.set(0,yaw,Math.PI);v3Anim(m,tgt(i),420,{arc:.12,delay:dly(j,i)})} // テーブルの上を低くすべらせる
         else{m.position.copy(tgt(i));m.rotation.set(tilt,yaw,up?0:Math.PI)}
       });
-      if(up)ms.forEach((m,i)=>{m.material[2].map=v3CardTex(ck(sh[i]));m.material[2].needsUpdate=true});
+      if(up)ms.forEach((m,i)=>{m.material[2].map=v3CardTex(ck(sh[i]));m.material[2].needsUpdate=true;m.material[2].color.setScalar(p.folded?.55:1)});
       e.key=key;order++;return;
     }
-    e.ms.forEach(m=>m.scale.setScalar(sc));
+    e.ms.forEach(m=>{m.scale.setScalar(sc);m.material[2].color.setScalar(up&&p.folded?.55:1)}); // 降りた人の手札を見せるときは暗くする
     if(e.key!==key&&up){ // 見せた：その場でめくる
       e.ms.forEach((m,i)=>{m.material[2].map=v3CardTex(ck(sh[i]));m.material[2].needsUpdate=true;m.rotation.x=tilt;m.rotation.y=0;
         if(reduce){m.position.copy(tgt(i));m.rotation.z=0}else v3Anim(m,tgt(i),460,{arc:.3,rz:[Math.PI,0]})});
