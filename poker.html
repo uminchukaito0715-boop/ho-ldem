@@ -1249,14 +1249,16 @@ html body #app#app .mid .felt:has(.pots) .pot{visibility:visible!important}
 .lxc{position:fixed;top:-4%;bottom:-4%;width:56%;z-index:58;pointer-events:none;background:linear-gradient(rgba(0,0,0,.72),transparent 22%,transparent 70%,rgba(0,0,0,.75)),repeating-linear-gradient(90deg,#2c0206 0,#7a0c18 16px,#c01f30 27px,#8b101d 36px,#3c040a 52px);box-shadow:0 0 50px #000}
 .lxc.l{left:-3%;border-radius:0 0 26px 0/0 0 100% 0}.lxc.r{right:-3%;z-index:57;border-radius:0 0 0 26px/0 0 0 100%}.lxc::after{content:'';position:absolute;top:0;bottom:0;width:26px;background:linear-gradient(90deg,transparent,rgba(255,150,150,.28) 60%,rgba(0,0,0,.55))}.lxc.l::after{right:0}.lxc.r::after{left:0;transform:scaleX(-1)}
 /* 照明：行動する人の席を照らし、まわりを落とす。.lxring は自分の番だけ */
-.lxspot{position:absolute;inset:-90px 0 0;z-index:2;pointer-events:none;transition:opacity .35s,--sx .5s cubic-bezier(.5,0,.15,1),--sy .5s cubic-bezier(.5,0,.15,1);background:radial-gradient(ellipse 104px 82px at var(--sx) var(--sy),rgba(255,248,225,.62),rgba(255,240,205,.24) 55%,transparent 100%),radial-gradient(ellipse 240px 210px at var(--sx) var(--sy),transparent 36%,rgba(0,0,0,var(--dk,.5)) 100%)}.lxspot.lxmy{--dk:.24}
+.lxspot{position:absolute;inset:-90px 0 0;z-index:1;pointer-events:none;transition:opacity .35s,--sx .5s cubic-bezier(.5,0,.15,1),--sy .5s cubic-bezier(.5,0,.15,1);background:radial-gradient(ellipse 104px 82px at var(--sx) var(--sy),rgba(255,248,225,.62),rgba(255,240,205,.24) 55%,transparent 100%),radial-gradient(ellipse 240px 210px at var(--sx) var(--sy),transparent 36%,rgba(0,0,0,var(--dk,.5)) 100%)}.lxspot.lxmy{--dk:.24}
 .lxring{position:absolute;z-index:1;pointer-events:none;border-radius:999px;padding:4px;background:conic-gradient(from var(--rn),rgba(255,70,90,.25) 0 46%,#ff3347 62%,#fff 76%,#ff5a66 86%,rgba(255,70,90,.25) 94%);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;filter:drop-shadow(0 0 6px #ff4a5a);animation:lxrn 1.4s linear infinite;transition:left .5s cubic-bezier(.5,0,.15,1),top .5s cubic-bezier(.5,0,.15,1),width .5s,height .5s}
+/* 場のカードと POT は、照明の影と勝ちの光より前（影で灰色に見えていた）。席と賭けたチップ（.opps は 3）よりは後ろ */
+#app.oval[data-screen="game"] .mid :is(.board,.pot.potd){position:relative;z-index:2}
 @keyframes lxrn{to{--rn:360deg}}
 /* オールイン：テーブルのふちを走る光と、赤い暗がり */
 .lxrun{position:fixed;pointer-events:none;z-index:53;border-radius:999px;padding:9px;background:conic-gradient(from var(--rn),transparent 0 6%,#ff2338 16%,#fff 22%,transparent 23% 56%,#ff2338 66%,#fff 72%,transparent 73%);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;filter:drop-shadow(0 0 7px #ff2338) drop-shadow(0 0 16px #ff2338);animation:lxrn .9s linear infinite}
 .lxred{position:fixed;inset:0;z-index:52;pointer-events:none;background:radial-gradient(ellipse at 50% 46%,transparent 30%,rgba(80,0,8,.5) 68%,rgba(10,0,2,.88))}
 /* 勝ち：名札の後ろの光 */
-.lxclip{position:absolute;inset:-90px 0 0;overflow:hidden;z-index:2;pointer-events:none}
+.lxclip{position:absolute;inset:-90px 0 0;overflow:hidden;z-index:1;pointer-events:none}
 .lxray{position:absolute;width:560px;height:560px;margin:-280px 0 0 -280px;border-radius:50%;z-index:2;pointer-events:none;background:repeating-conic-gradient(rgba(255,222,140,.42) 0 5deg,transparent 7deg 16deg,rgba(255,240,200,.24) 18deg 21deg,transparent 23deg 30deg);-webkit-mask:radial-gradient(#000 12%,transparent 68%);mask:radial-gradient(#000 12%,transparent 68%);animation:lxspin 16s linear infinite}
 @keyframes lxspin{to{transform:rotate(360deg)}}
 /* カードを走る光 */
