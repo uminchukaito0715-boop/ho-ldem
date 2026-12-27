@@ -5761,11 +5761,13 @@ function layoutOval(){
     const potH=cw=>low?cw*.8+10:cw+14; // POT の高さ（スマホ横向きは札を横に並べるので低い）
     const box=(by,cw)=>[by-cw*.7-potH(cw),by+cw*.7,Math.max(5*cw+24,128)/2]; // 上にPOT（場のカードの大きさに合わせて伸び縮みする）、その下に場のカード
     const hitR=(pos,t,b,hw)=>pos.some(([x,sx,st,sb])=>Math.abs(x-W/2)<sx+hw+4&&st<b+4&&sb>t-4);
+    // 真ん中から離れすぎた場所は選ばない。脱落して自分の手札がなくなると下が空くので、そこへ大きいカードを置いて自分の席に重なっていた（2026-12-27）
+    const lim=Math.max(20,H*.08);
     const search=(pos,cw0,cwMin)=>{
       for(let cw=cw0;cw>=cwMin;cw--){
         const tries=[];for(let by=fTop;by<=fBot;by+=1)tries.push(by);
         tries.sort((a,b)=>Math.abs(a-mid)-Math.abs(b-mid));
-        for(const by of tries){const r=box(by,cw),bt=by-cw*.7,bb=by+cw*.7;
+        for(const by of tries){if(Math.abs(by-mid)>lim)break;const r=box(by,cw),bt=by-cw*.7,bb=by+cw*.7;
           if(r[0]>=fTop&&r[1]<=fBot&&!hitR(pos,bt,bb,Math.max(5*cw+24,128)/2)&&!hitR(pos,r[0],bt,potHW))return[cw,r]}
       }
       return null;
