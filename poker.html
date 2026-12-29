@@ -162,8 +162,6 @@ button:active:not(:disabled){transform:translateY(1px) scale(.98)}
 .chips2{font-family:var(--f-num);color:var(--ink);margin-right:4px}
 .mtxt{font-family:var(--f-num);color:var(--ink);margin-right:4px}
 #app.tb .felt{padding:6px 8px 8px;}
-#app.tight .me{margin-top:4px;padding:5px 8px;min-height:0}
-#app.tight .me .hole{--cw:min(14vw,52px,8vh)}
 #app.tight .abtn{height:52px}
 .seat{position:relative;display:flex;flex-direction:column;gap:3px;min-width:0;transition:border-color .25s,opacity .25s,box-shadow .25s}
 .seat.out{opacity:.22}
@@ -175,8 +173,6 @@ button:active:not(:disabled){transform:translateY(1px) scale(.98)}
 .tag.b{border:1px solid var(--gold);color:var(--gold)}
 .pos{font-family:var(--f-num);font-size:.58rem;font-weight:500;border-radius:4px;padding:0 4px;flex:none;line-height:1.5;background:rgba(255,255,255,.08);color:var(--ink);letter-spacing:.02em}
 .pos.btn{background:rgba(246,228,166,.18);color:var(--gold-hi)}
-.posinfo{font-size:.7rem;color:var(--muted);line-height:1.35}
-.posinfo b{color:var(--gold-hi);font-weight:700}
 .tag.away{border:1px solid var(--danger);color:var(--danger)}
 .tag.c{border:1px solid var(--line);color:var(--muted)}
 .seat-mid{display:flex;align-items:center;justify-content:space-between;gap:4px}
@@ -199,18 +195,8 @@ button:active:not(:disabled){transform:translateY(1px) scale(.98)}
 .say.flash{animation:say .45s ease-out}
 @keyframes say{from{transform:translateY(5px);opacity:0}to{transform:none;opacity:.92}}
 /* ---- my pad ---- */
-.me{margin:8px 16px 0;display:flex;align-items:center;gap:12px;min-height:calc(min(19vw,72px,10vh)*1.4 + 16px);transition:box-shadow .3s,border-color .3s}
-.me .hole{display:flex;gap:6px;--cw:min(19vw,72px,10vh)}
-.me .hole .card:nth-child(2){transform:rotate(4deg) translateY(2px)}
-.me .hole .card:nth-child(1){transform:rotate(-3deg)}
-.me .hole .card.deal{animation:dealme .5s cubic-bezier(.2,.8,.3,1.15) both;animation-delay:var(--d,0s)}
+.me{margin:8px 16px 0;padding:10px 14px;border:1.5px solid transparent;border-radius:14px;background:var(--pan);box-shadow:0 6px 16px rgba(0,0,0,.5);color:var(--muted);font-size:.85rem;line-height:1.4;text-align:center} /* 観戦している人・次のハンドから参加する人への案内 */
 @keyframes dealme{0%{transform:translateY(-120px) rotate(-20deg) scale(.6);opacity:0}100%{opacity:1}}
-.me .info{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
-.me .who{font-size:.92rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:flex;align-items:center;gap:6px}
-.me .stack{font-family:var(--f-lux);font-size:1.45rem;color:var(--gold-hi);display:flex;align-items:center;gap:6px;line-height:1.1}
-.me .stack .chip-ico{width:16px;height:16px}
-.me .hint{font-size:.78rem;color:var(--gold)}
-.me .wait{color:var(--muted);font-size:.85rem}
 /* ---- dock ---- */
 .dock{position:relative;padding:8px 16px calc(12px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:8px}
 .dock.myturn::before{content:'';position:absolute;left:16px;right:16px;top:0;border-radius:2px;animation:sweep 1.6s linear infinite}
@@ -321,11 +307,6 @@ input[type=range]{flex:none;min-width:0;height:36px}
 .lrow .ln{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .lrow .ln em{font-style:normal;font-size:.72rem;color:var(--muted);font-weight:500}
 .lrow .dim{color:var(--muted);font-size:.8rem}
-.cover{position:fixed;inset:0;z-index:40;background:radial-gradient(circle at 50% 40%,var(--bg-2),var(--bg));display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px 16px;text-align:center}
-.cover p{margin:0;color:var(--muted)}
-.cover h2{margin:0;font-family:var(--f-display);font-size:2rem;line-height:1.2;text-wrap:balance;color:var(--gold-hi)}
-.cover .backs{display:flex;gap:8px;--cw:72px;margin:8px 0}
-.cover .confirm{width:min(100%,320px)}
 /* ---- home / setup / lobby ---- */
 .scroll{flex:1;min-height:0;overflow-y:auto;padding:16px 16px 12px;display:flex;flex-direction:column;gap:16px}
 .hero{display:flex;flex-direction:column;gap:6px;padding-top:10px;align-items:center;text-align:center}
@@ -344,12 +325,6 @@ input[type=range]{flex:none;min-width:0;height:36px}
 .big:disabled{opacity:.3;cursor:default}
 .note{font-size:.8rem;color:var(--muted);margin:0;line-height:1.6}
 .err{font-size:.85rem;color:var(--danger);margin:0}
-.modes{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.mode{padding:14px 12px;text-align:left;display:flex;flex-direction:column;gap:2px}
-.mode b{font-size:1rem}
-.mode span{font-size:.75rem;color:var(--muted)}
-.mode.on b{color:#111}
-.mode.on span{color:#555}
 .seg{display:flex;background:#0a0a0c;border-radius:11px;padding:3px;flex:none;box-shadow:inset 0 1px 4px #000,0 0 0 1px rgba(255,255,255,.14)}
 .seg button{padding:7px 10px;border-radius:8px;border:1.5px solid transparent;font-size:.78rem;color:#bbb}
 .seg button.on{background:var(--sil);color:#111;box-shadow:0 1px 3px #000}
@@ -401,8 +376,7 @@ input[type=range]{flex:none;min-width:0;height:36px}
   #app[data-screen="game"] .top,#app[data-screen="game"] .banner{grid-column:1/-1}
   #app[data-screen="game"] .top{grid-row:1}
   #app[data-screen="game"] .banner{grid-row:2}
-  #app[data-screen="game"] .me{align-self:end;min-height:0}
-  #app[data-screen="game"] .me .hole{--cw:min(17vh,6.5vw,84px)}
+  #app[data-screen="game"] .me{align-self:end}
   #app[data-screen="game"] .dock.myturn::before{left:0;right:12px}
 }
 @media (orientation:landscape) and (min-width:560px) and (min-height:600px){
@@ -414,7 +388,6 @@ input[type=range]{flex:none;min-width:0;height:36px}
 /* タブレットの縦画面 */
 @media (orientation:portrait) and (min-width:700px){
   #app[data-screen="game"]{max-width:760px}
-  #app[data-screen="game"] .me .hole{--cw:min(11vw,84px,10vh)}
 }
 /* 高さが低い画面（横向きのスマホなど） */
 @media (max-height:480px){
@@ -424,9 +397,6 @@ input[type=range]{flex:none;min-width:0;height:36px}
   .preset{padding:8px 0}
   .nudge button{height:36px}
   .confirm{height:46px}
-  .cover{gap:6px;padding:8px 16px}
-  .cover h2{font-size:1.3rem}
-  .cover .backs{--cw:42px;margin:2px 0}
 }
 /* ---- ホーム画面：どの画面でも1画面に収める ---- */
 .home{justify-content:safe center}
@@ -473,7 +443,6 @@ input[type=range]{flex:none;min-width:0;height:36px}
 .nvt{flex:1;min-width:0}.nvt b,.nvt small{display:block}.nvt b{font-size:.98rem}.nvt small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.76rem;color:#b9bdc6}.nva{font-size:1.5rem;line-height:1;color:#c9ccd2}
 /* 席の設定・CPUのタイプ */
 .who{display:flex;align-items:center;gap:12px;padding-right:48px;--av:52px}.who .rav{flex:none}.who input{flex:1;min-width:0;min-height:46px;padding:8px 12px;border-radius:11px;border:1px solid rgba(255,255,255,.25);background:linear-gradient(#08080a,#17171b);color:#fff;font:700 16px var(--f-body);-webkit-user-select:text;user-select:text}.sheet .who h3{font-size:1.2rem;letter-spacing:.04em;color:#fff}
-.subs .seg button{flex:1;min-height:42px;font-size:.9rem}
 .ty{display:grid;gap:8px}.ty button{min-height:50px;padding:6px 14px;border:1.5px solid transparent;border-radius:12px;background:var(--pan);box-shadow:0 0 0 1px #000;color:#fff;text-align:left}.ty b,.ty small{display:block}.ty b{font-size:.94rem}.ty small{font-size:.74rem;color:#b9bdc6}
 .ty button[aria-pressed="true"]{background:var(--sil);color:#111}.ty button[aria-pressed="true"] small{color:#4a4a52}
 /* 設定の1枚目：大きなボタン */
@@ -510,7 +479,7 @@ input[type=range]{flex:none;min-width:0;height:36px}
   #app[data-screen="game"] .abtn{height:72px;}
 }
 /* ホーム：縦長スマホはボタンを縦に並べる */
-#app.tight .posinfo,#app.tight .say,#app.tight .hint{display:none}
+#app.tight .say{display:none}
 #app.tight .dock{gap:4px;padding-top:4px}
 /* ---- 用意された素材を使ったデザイン ---- */
 #bgx{position:fixed;inset:0;z-index:0;pointer-events:none}
@@ -531,8 +500,6 @@ input[type=range]{flex:none;min-width:0;height:36px}
 .seat.winner{border-color:transparent;box-shadow:0 0 12px var(--gold-hi)}
 .opps.compact .seat{padding:4px 6px}
 .opps.tiny .seat{padding:3px 5px}
-.me{border:1.5px solid transparent;border-radius:16px;padding:10px 13px;background:var(--pan);box-shadow:0 8px 22px rgba(0,0,0,.55)} /* 1台を回すとき・観戦のときの、下の手札と案内の欄 */
-.me.cur{box-shadow:0 0 0 2px var(--red),0 0 20px rgba(255,60,60,.5)} /* 番の人：席の名札と同じ赤 */
 .abtn{--fill:#0c0a07;padding:0;background:var(--fill)!important;}
 .abtn.call{--fill:linear-gradient(160deg,#176d4e,#073b29)}
 .abtn.raise,.abtn.wide{--fill:linear-gradient(160deg,#5a4320,#2d2010)}
@@ -901,7 +868,6 @@ html body .confirm:disabled{box-shadow:0 3px 0 #1a1d22!important}
 .recs>div,.rs-row,.rs-awards>div{background:var(--pan)!important;border:1.5px solid transparent!important;border-radius:12px;box-shadow:0 0 0 1px #000,0 6px 14px rgba(0,0,0,.45)!important}
 /* ---- ホーム・ロビー ---- */
 .hero p,.suits{color:var(--muted)!important}
-.mode{background:var(--pan)!important;border:1.5px solid transparent!important;border-radius:14px!important;box-shadow:0 0 0 1px #000,0 6px 14px rgba(0,0,0,.45)!important}
 /* ---- 吹き出し：アクションの色 ---- */
 .bubble{background:linear-gradient(180deg,#4b5260,#2f343c)!important;color:#fff!important;box-shadow:0 3px 0 rgba(0,0,0,.4),0 6px 12px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.25)!important}
 .bubble::after{border-top-color:#2f343c!important}
@@ -1006,7 +972,6 @@ input[type=range]{accent-color:var(--red)}
 .field .iw input:focus{border-color:var(--red)!important}
 .iw svg{color:#555!important}
 .field span{color:#ddd!important;font-weight:800}
-html body .mode.on{background:var(--sil)!important;border:2px solid transparent!important} /* 選んでいる遊び方は銀白の札 */
 .watch-link{color:#ff8a8e!important;}
 .lrow.mine{background:rgba(255,255,255,.08)!important;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.55)!important}
 html body .rs-row.mine{background:linear-gradient(#2c2c34,#0d0d10) padding-box,var(--metal)!important}
@@ -1242,7 +1207,7 @@ html body #app#app .mid .felt:has(.pots) .pot{visibility:visible!important}
 /* 背の低い画面：文字は小さくしすぎず、余白と飾りを減らす */
 @media (max-height:700px){
   .setp{gap:8px;padding-block:8px calc(8px + env(safe-area-inset-bottom,0px))}.rtb{margin-block:30px 28px}.rn{font-size:2.3rem}.rhint{display:none}
-  .mode{padding:9px 12px}.mode span{display:none}.roomcard{padding-block:7px}
+  .roomcard{padding-block:7px}
   .spbot{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}.spbot>:not(.nv){grid-column:1/-1}.nv{min-height:50px;padding:5px 10px;gap:8px}.spbot .nvi{display:none}
   .sheet{gap:9px;padding-top:6px}.sheet .plain:not(.setrow){height:44px}.sheet .confirm{height:48px}.tile{min-height:82px;padding:10px}.ty{gap:6px}.ty button{min-height:44px;padding-block:3px}
   .sheet .rs-logo{display:none}.sheet .note{font-size:.74rem;line-height:1.5}.psrow{padding-block:4px}.psrow .pl small{display:none}.fields{gap:6px 10px}
@@ -2256,7 +2221,7 @@ function renderHome(){
     ${step==='title'?`<button class="title-tap" id="h-tap">TAP TO START<small>タップしてスタート</small></button>`
     :step==='menu'?`<div class="home-form home-menu">
       <button class="big gold" id="h-online">${HI.users}<span class="bl">オンライン対戦<small>友達と合言葉で遊ぶ</small></span></button>
-      <button class="big green" id="h-local">${HI.user}<span class="bl">CPUと対戦<small>ひとりで・1台を回して遊ぶ</small></span></button>
+      <button class="big green" id="h-local">${HI.user}<span class="bl">CPUと対戦<small>ひとりで遊ぶ</small></span></button>
       <button class="wide-btn" id="h-prefs">${HI.gear}設定</button>
     </div>`
     :`<div class="home-form">
@@ -2422,20 +2387,14 @@ function leaveOnline(){
 function syncNames(){setupRows.forEach((r,i)=>{const el=$('#nm-'+i);if(el)r.name=el.value})}
 function renderSetup(){
   const R=setupRows,n=R.length,cpus=R.filter(r=>r.kind==='cpu').map(r=>r.style||'std');
-  const vsCpu=R[0].kind==='local'&&R.slice(1).every(r=>r.kind==='cpu'),allHuman=R.every(r=>r.kind==='local');
   const sub=APP.sub||'',k=/^seat:/.test(sub)?+sub.slice(5):-1,r=R[k];let sh='';
   if(sub==='rules')sh=subSheet('ルール',rulesHTML());
   else if(sub==='cpu'&&cpus.length)sh=cpuSheetHTML(cpus);
   else if(r)sh=subSheet(`<div class="who" style="--c:${SEATC[k%9]}"><span class="rav ${r.kind==='cpu'?'cpu':''}">${r.kind==='cpu'?NVI.cpu:SILHOUETTE}</span><input type="text" id="nm-${k}" value="${esc(r.name)}" maxlength="10" aria-label="プレイヤー${k+1}の名前"></div>`,
-    `<div class="seg" role="group" aria-label="プレイヤー${k+1}の種類"><button data-v="local" class="${r.kind==='local'?'on':''}">人間</button><button data-v="cpu" class="${r.kind==='cpu'?'on':''}">CPU</button></div>
-    ${r.kind==='cpu'?styleListHTML(r.style||'std'):'<p class="note">この端末を回して遊びます。順番が来たら、この人に渡してください。</p>'}`);
+    r.kind==='cpu'?styleListHTML(r.style||'std'):'');
   $('#app').innerHTML=`
   <div class="setp">
-    <div class="sphd"><button class="back" id="back">← もどる</button><h2>この端末で遊ぶ</h2></div>
-    <div class="sptop"><div class="modes">
-      <button class="mode ${vsCpu?'on':''}" id="m-cpu"><b>CPUと対戦</b><span>あなた1人 vs CPU</span></button>
-      <button class="mode ${allHuman?'on':''}" id="m-human"><b>回して対戦</b><span>1台を順番に渡す</span></button>
-    </div></div>
+    <div class="sphd"><button class="back" id="back">← もどる</button><h2>CPUと対戦</h2></div>
     <div class="spring">${ringHTML(R.map((p,i)=>({name:p.name||`プレイヤー${i+1}`,c:SEATC[i%9],cls:p.kind==='cpu'?'cpu':'',...(p.kind==='cpu'?{ph:NVI.cpu}:{}),attr:`data-sub="seat:${i}"`})),
       `<button class="round" id="pm" aria-label="1人減らす" ${n<=2?'disabled':''}>−</button><div class="rn">${n}<small>人で遊ぶ</small></div><button class="round" id="pp" aria-label="1人増やす" ${n>=MAXP?'disabled':''}>＋</button>`)}
       <p class="rhint">席を押すと、名前やタイプを変えられます</p></div>
@@ -2450,11 +2409,7 @@ function renderSetup(){
   $('#back').onclick=()=>{APP.sub='';APP.role=null;APP.screen='home';APP.homeStep='menu';render()};
   $$('#rules input,#rules select').forEach(el=>el.onchange=re); // 遊び方を変えたら項目を入れかえる
   $('#pm').onclick=()=>{if(R.length>2){R.pop();buzz(8);re()}};
-  $('#pp').onclick=()=>{if(R.length<MAXP){const used=new Set(R.map(r=>r.name));const kind=R.every(r=>r.kind==='local')?'local':'cpu';
-    R.push({name:kind==='cpu'?(CPU_NAMES.find(n=>!used.has(n))||`CPU${R.length+1}`):`プレイヤー${R.length+1}`,kind});buzz(8);re()}};
-  $('#m-cpu').onclick=()=>{R.forEach((r,i)=>{const was=r.kind;r.kind=i>0?'cpu':'local';if(i===0&&was==='cpu')r.name=APP.name||'あなた';if(i>0&&was!=='cpu')r.name=CPU_NAMES[(i-1)%CPU_NAMES.length]});re()};
-  $('#m-human').onclick=()=>{R.forEach((r,i)=>{if(r.kind==='cpu')r.name=`プレイヤー${i+1}`;r.kind='local'});re()};
-  $$('.subs .seg button').forEach(b=>b.onclick=()=>{if(r.kind!==b.dataset.v){syncNames();r.kind=b.dataset.v;re()}});
+  $('#pp').onclick=()=>{if(R.length<MAXP){const used=new Set(R.map(r=>r.name));R.push({name:CPU_NAMES.find(n=>!used.has(n))||`CPU${R.length+1}`,kind:'cpu'});buzz(8);re()}};
   $$('[data-sty]').forEach(b=>b.onclick=()=>{syncNames();(r?[r]:R.filter(x=>x.kind==='cpu')).forEach(x=>x.style=b.dataset.sty);buzz(8);re()});
   const hd=$('#cst-hide');if(hd)hd.onclick=()=>{setupCfg.hideStyle=!setupCfg.hideStyle;buzz(8);re()};
   $('#start').onclick=()=>{APP.sub='';startGame(R.map((r,i)=>({pid:'p'+i,name:r.name.trim()||`プレイヤー${i+1}`,kind:r.kind,style:r.style||'std'})))};
@@ -2599,7 +2554,7 @@ function applyNextPeek(){
 /* ---------- 今日のプレイの記録（名札をタッチすると出る） ----------
    全員に同じものを見せる。使うのはテーブルでみんなが見ていたアクション（G.hist）と、公開された手札だけ。
    伏せた手札（マック）は使わない。ゲームやホストが変わっても同じ日（朝5時で区切る）なら続きから数える。
-   人の見分け：オンラインは端末の番号（pid）、1台遊びは名前、CPUは名前。
+   人の見分け：オンラインは端末の番号（pid）、CPU戦の自分は名前、CPUも名前。
    ホストが G.ps に数え、テーブルの状態（ps）で全員に送る。全員の端末が holdem-ps に保存するので、次に誰がホストになっても引き継げる */
 const PS_KEY='holdem-ps';
 function psDay(t=Date.now()){const d=new Date(t-5*3600e3);return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()}
@@ -2724,10 +2679,9 @@ const NC=()=>!!(G&&G.cfg&&G.cfg.cards==='none');
 const canAct=p=>!p.out&&!p.folded&&!p.allin;
 const needs=p=>canAct(p)&&(!p.acted||p.bet<G.currentBet);
 const potG=()=>G.players.reduce((s,p)=>s+p.total,0);
-const localHumans=()=>G.players.filter(p=>p.kind==='local');
-/* CPU対戦（この端末で人が1人だけ）：ハンドが終わったら、負けたCPU・降りたCPUの手札も見せる。
+/* CPU対戦：ハンドが終わったら、負けたCPU・降りたCPUの手札も見せる。
    表示だけの追加で、p.shown は変えない（今日の記録・ハンドの評価・CPUの考え方には使わない） */
-const cpuOpen=()=>!!G&&APP.role==='local'&&!NC()&&localHumans().length===1;
+const cpuOpen=()=>!!G&&APP.role==='local'&&!NC();
 function withCpuHands(V){
   return{...V,players:V.players.map((p,j)=>{const q=G.players[j];
     if(!q||q.kind!=='cpu'||p.out||p.show||q.hand.length!==2)return p;
@@ -2901,7 +2855,7 @@ function turnStart(){
   const p=G.players[G.cur];
   if(p.kind==='cpu'){G.reveal=-1;G.phase='play';changed();G.timer=setTimeout(cpuAct,cpuWait());return}
   if(p.kind==='remote'){G.reveal=-1;G.phase='play';changed();return}
-  if(localHumans().length>1){G.phase='cover';G.reveal=-1}else{G.phase='play';G.reveal=G.cur;buzz(25)}
+  G.phase='play';G.reveal=G.cur;buzz(25);
   changed();
 }
 function resumeTurn(){
@@ -2966,7 +2920,7 @@ function dealStreet(next){
 }
 
 /* ---------- オールイン演出（ランアウト） ----------
-   進め方を決めるのはホスト（1台遊びならこの端末）だけ。段階が進むたびに全員へ状態を送るので、全員の画面で同じように「溜め→めくり」が起きる。
+   進め方を決めるのはホスト（CPU戦ならこの端末）だけ。段階が進むたびに全員へ状態を送るので、全員の画面で同じように「溜め→めくり」が起きる。
    まだ出ていないカードは、めくる瞬間まで山札（ホストの端末の中だけにある）から出さない。溜めの間に送るのは「次は何をめくるか」と溜める長さだけ。
    G.ro.st：open（手札を開いて勝率を出す）→ hold（溜め）→ deal（めくった）→ … → award（ポットを1つずつ配る）
    G.ro.eqH：場の枚数ごとの勝率（引き分けを人数で割った取り分）。「逆転！」の判定に使う */
@@ -3929,7 +3883,7 @@ function viewFromG(){
   // tour.left＝次のレベルまでの残りミリ秒（送った時点）。受け取った側は「受け取った時刻＋left」で時計を動かす
   const T=G.tour,tour=T?{lv:T.lv,ante:G.ante||0,paused:!!T.paused,left:T.paused?T.left:Math.max(0,T.end-Date.now()),lvMin:G.cfg.lvMin,speed:G.cfg.speed,next:tourLv(T.lv+1)}:null;
   return{status:G.phase==='over'?'over':'playing',tour,handNo:G.handNo,sb:G.sb,bb:G.bb,dealer:G.dealer,sbI:G.sbI,bbI:G.bbI,sbSeat:G.sbSeat,street:G.street,
-    board:G.board.map(key),cur:G.cur,turnId:G.turnId,currentBet:G.currentBet,minRaise:G.minRaise,phase:G.phase==='cover'?'play':G.phase,
+    board:G.board.map(key),cur:G.cur,turnId:G.turnId,currentBet:G.currentBet,minRaise:G.minRaise,phase:G.phase,
     showdown:G.showdown,tabled:G.tabled,ro:G.ro?{st:G.ro.st,hold:G.ro.hold,next:G.ro.next,k:G.ro.k,pots:G.ro.pots,rev:G.ro.rev,eqH:G.ro.eqH}:null,lastAggr:G.lastAggr,winCards:[...G.winCards],say:G.say,sayN:G.sayN,log:G.log.slice(-60),pending:G.pending.map(q=>q.name),rebuy:!!G.cfg.rebuy,rebuyChips:G.cfg.chips,
     pots:G.phase==='play'&&G.handNo>0?computePots().map(p=>({amount:p.amount,n:p.eligible.length})):[],potResults:G.potResults||[],watchers:APP.role==='host'?APP.watchers||0:0,lastHand:G.lastHand||null,ended:!!G.ended,tally:{max:(G.tally||{}).max||null,best:(G.tally||{}).best||null,st:G.aiS||{}},
     noCards:NC(),pick:G.pick||null,ps:psView(),nextPeek:G.nextPeek||null,autoLeft:G.autoAt?Math.max(0,G.autoAt-Date.now()):null,
@@ -3939,7 +3893,7 @@ function viewFromG(){
 }
 function curView(){return APP.role==='player'?APP.S:G?viewFromG():null}
 function myIdx(V){
-  if(APP.role==='local'){const ls=localHumans();if(!ls.length)return -1;if(ls.length===1)return ls[0].id;return G.phase==='play'&&G.reveal>=0?G.reveal:-1}
+  if(APP.role==='local')return G.players.findIndex(p=>p.kind==='local');
   return V.players.findIndex(p=>p.pid===APP.pid);
 }
 function myCards(V,i){
@@ -3971,7 +3925,7 @@ function rebuyTargets(V){
 }
 function rebuyButtons(V){
   const ts=rebuyTargets(V);
-  return ts.map(([p,j])=>`<button class="abtn rb" data-rebuy="${j}">${ts.length>1||APP.role==='local'&&localHumans().length>1?esc(p.name)+' の':''}${APP.rebuyPending?'リバイ<wbr>申請中…':'リバイ<wbr>する'}<small>+${fmt(V.rebuyChips)}<span class="rbx"> · 次のハンドから参加</span></small></button>`).join('');
+  return ts.map(([p,j])=>`<button class="abtn rb" data-rebuy="${j}">${APP.rebuyPending?'リバイ<wbr>申請中…':'リバイ<wbr>する'}<small>+${fmt(V.rebuyChips)}<span class="rbx"> · 次のハンドから参加</span></small></button>`).join('');
 }
 function doRebuy(j){
   if(APP.role==='player'){
@@ -4033,17 +3987,6 @@ const STREET_EN={preflop:'PRE-FLOP',flop:'FLOP',turn:'TURN',river:'RIVER',showdo
 const isAway=p=>APP.role!=='local'&&p.kind==='human'&&p.pid!==APP.pid&&!APP.present.has(p.pid)&&!(APP.role==='player'&&APP.S&&p.pid===APP.S.hostPid&&APP.hostHere);
 
 /* ポジション名：BB の左から UTG → … → HJ → CO → BTN（ボタン）→ SB → BB の順。2人のときはボタン＝SB */
-const POS_INFO={
-  'BTN':['ボタン','フロップ以降はいつも最後に行動できる、一番有利な席'],
-  'BTN/SB':['ボタン兼スモールブラインド','2人対戦。プリフロップは先に、フロップ以降は後に行動'],
-  'SB':['スモールブラインド','強制ベットあり。フロップ以降は最初に行動'],
-  'BB':['ビッグブラインド','強制ベットあり。プリフロップは最後に行動'],
-  'UTG':['アンダー・ザ・ガン','プリフロップで最初に行動する席'],
-  'MP':['ミドルポジション','真ん中あたりで行動する席'],
-  'LJ':['ロージャック','ボタンの3つ前'],
-  'HJ':['ハイジャック','ボタンの2つ前'],
-  'CO':['カットオフ','ボタンの1つ前。後ろから2番目に行動'],
-};
 function positionsOf(V){
   const n=V.players.length,lab=new Array(n).fill('');
   if(!V.handNo||V.status==='over'||V.bbI==null||V.bbI<0)return lab;
@@ -4062,15 +4005,6 @@ function positionsOf(V){
   return lab;
 }
 const posBadge=l=>`<span class="pos ${l==='SB'?'m-sb':l==='BB'?'m-bb':l==='BTN/SB'?'blind':l==='BTN'?'btn':''}">${l}</span>`;
-function posInfoHTML(V,i){
-  const l=positionsOf(V)[i];if(!l||V.phase==='done')return'';
-  const info=POS_INFO[l]||(l.startsWith('UTG+')?[`UTG+${l.slice(4)}`,`UTGの${l.slice(4)}つ後ろ。前の方で行動する席`]:[l,'']);
-  // このラウンドで何番目に行動するか（プリフロップはBBの左から、フロップ以降はボタンの左から）
-  const n=V.players.length,start=V.street==='preflop'?V.bbI:V.dealer,order=[];
-  for(let k=1;k<=n;k++){const j=(start+k)%n;const q=V.players[j];if(q&&!q.out&&!q.folded)order.push(j)}
-  const pos=order.indexOf(i)+1;
-  return`<div class="posinfo"><b>${esc(info[0])}</b> ${esc(info[1])}${pos>0&&V.phase==='play'?` · 行動順 <b>${pos}</b>/${order.length}`:''}</div>`;
-}
 
 function seatHTML(p,i,V){
   if(isOval(V))return oseatHTML(p,i,V);
@@ -4096,36 +4030,10 @@ function seatHTML(p,i,V){
   </div>`;
 }
 
-function meHTML(V,i){
-  if(i<0){
-    let msg='人間プレイヤーの番になると、ここに手札が出ます';
-    if(APP.role==='local'&&!localHumans().length)msg='観戦モード：全員CPUで対戦中';
-    if(APP.role==='player')msg=APP.spectator?(peekMode(V)==='off'?'観戦中です（プレイヤーの手札は見えません）':`観戦中です（手札は${peekMode(V)==='live'?'配られたときから':'ハンドが終わったあとに'}見えます）`):(V.pending||[]).length?'次のハンドから参加します':'観戦中です';
-    return`<div class="me"><div class="info"><span class="wait">${msg}</span></div></div>`;
-  }
-  const p=V.players[i];const cards=myCards(V,i);
-  let hole='',hint='';
-  if(cards&&!p.out){
-    const hk=V.handNo+'|'+p.pid+'|'+cards.join();const anim=APP.holeKey!==hk;APP.holeKey=hk;
-    hole=cards.map((c,k)=>cardHTML(c,V,`lg ${p.folded?'dim':''} ${anim?'deal':''}`,anim?`--d:${k*.12}s`:'')).join('');
-    const cs=cards.map(dec),bd=(V.board||[]).map(dec);
-    if(p.folded)hint='フォールド中';
-    else if(bd.length>=3)hint=`いまの役：${best(cs.concat(bd)).name}`;
-    else if(cs[0].r===cs[1].r)hint='ポケットペア';
-    else if(cs[0].s===cs[1].s)hint='スーテッド';
-  }else if(p.out)hint=p.kicked?'退席中':p.waitBB&&p.chips>0?'BBが回ってきたら配られます':'脱落しました';
-  else if(V.noCards&&V.handNo>0&&!p.folded){hole=backHTML('lg')+backHTML('lg');hint='手札は手元のカードで'}
-  else if(APP.role==='player'&&V.handNo>0&&!p.folded){hole=backHTML('lg')+backHTML('lg');hint='手札を受け取っています…'}
-  if(V.phase==='done'&&p.won>0)hint=`+${fmt(p.won)} 獲得！${p.bestName?` ${esc(p.bestName)}`:''}`;
-  return`<div class="me ${i===V.cur&&V.phase==='play'?'cur':''}" data-j="${i}">
-    <div class="hole">${hole}</div>
-    <div class="info">
-      <div class="who"><span class="av" style="--h:${hueOf(p.pid)}">${esc([...String(p.name)][0]||'?')}</span>${esc(p.name)} ${i===V.dealer&&!p.out?'<span class="tag d">D</span>':''}${positionsOf(V)[i]?posBadge(positionsOf(V)[i]):''}${p.bet>0&&V.phase!=='done'?`<span class="betchip">${chipI(p.bet)}${fmt(p.bet)}</span>`:''}</div>
-      <div class="stack">${chipI(p.chips)}${fmt(p.chips)}</div>
-      <div class="hint">${hint}</div>
-      ${posInfoHTML(V,i)}
-    </div>
-  </div>`;
+/* 席にいない人（観戦・次のハンドから参加する人）への案内 */
+function meHTML(V){
+  const msg=APP.spectator?(peekMode(V)==='off'?'観戦中です（プレイヤーの手札は見えません）':`観戦中です（手札は${peekMode(V)==='live'?'配られたときから':'ハンドが終わったあとに'}見えます）`):(V.pending||[]).length?'次のハンドから参加します':'観戦中です';
+  return`<div class="me">${msg}</div>`;
 }
 
 const ICON={
@@ -4141,7 +4049,7 @@ function sdHandsHTML(V,i){
   if(!ps.length)return'';
   return`<div class="sdh ${ps.length>6?'dense':''}">${ps.map(p=>`<div class="sdp ${p.won>0?'win':''} ${run?'run':''}" ${run&&p.eq!=null?`style="--e:${p.eq}%"`:''}><div class="who"><span class="nm">${esc(p.name)}</span>${run?`<span class="hn eq">${p.eq!=null?`勝率 ${p.eq}%`:''}</span>`:`<span class="hn">${esc(p.bestName||'')}</span>`}</div><div class="cs">${p.show.map(c=>cardHTML(c,V)).join('')}</div></div>`).join('')}</div>`;
 }
-/* 「手札を見せる」ボタン。1台で回して遊ぶときは、伏せたままの人ごとに出す */
+/* 「手札を見せる」ボタン */
 function showButtonsHTML(V,i){
   if(V.phase!=='done'&&V.status!=='over')return'';
   const can=j=>{const p=V.players[j];if(!p||p.out||p.show||p.kind==='cpu')return false;
@@ -4149,8 +4057,8 @@ function showButtonsHTML(V,i){
     return !!(G&&G.players[j]&&G.players[j].hand.length)};
   if(APP.role==='player'&&i>=0&&can(i))return APP.showSent===V.handNo?'<div class="status" style="grid-column:1/-1">見せる合図を送りました…</div>':'<button class="abtn quiet showbtn" data-show="'+i+'">手札を<wbr>見せる</button>';
   if(APP.role==='player')return'';
-  const js=i>=0?[i]:(APP.role==='local'?localHumans().map(p=>p.id):[]);
-  return js.filter(can).map(j=>`<button class="abtn quiet showbtn" data-show="${j}">${js.length>1||i<0?esc(V.players[j].name)+' の':''}手札を<wbr>見せる</button>`).join('');
+  const js=i>=0?[i]:[];
+  return js.filter(can).map(j=>`<button class="abtn quiet showbtn" data-show="${j}">手札を<wbr>見せる</button>`).join('');
 }
 /* ハンドが終わったときの「次のハンドへ」。自動で配るときは残り秒数を出す（数字は #autocd を0.25秒ごとに書きかえる） */
 function nextBtnHTML(V,i){
@@ -4181,7 +4089,7 @@ function dockHTML(V,i){
   const showBtns=showButtonsHTML(V,i);
   const host=APP.role==='host',player=APP.role==='player';
   const alive=V.players.filter(p=>p.chips>0&&!p.kicked).length;
-  const rbs=rebuyButtons(V),row=isOval(V)&&(APP.role!=='local'||localHumans().length===1)?'row':''; // row：縦長の画面で、ボタンを横1段に並べる（操作欄の高さを変えないため）
+  const rbs=rebuyButtons(V),row=isOval(V)?'row':''; // row：縦長の画面で、ボタンを横1段に並べる（操作欄の高さを変えないため）
   if(V.status==='over'||(V.phase==='done'&&alive<2)){
     const ch=[...V.players].sort((a,b)=>b.chips-a.chips)[0];
     const go=alive>=2&&!V.ended;
@@ -4780,7 +4688,7 @@ function roStatus(V){
 /* 上のバー用の短い数字：1,000 以上は K（2,000→2K、1,500→1.5K） */
 const kfmt=n=>n<1000?String(n):String(+(n/1000).toFixed(2))+'K';
 /* 次のレベルまでの残りミリ秒。参加者は「受け取った時刻－送られてからの時間＋left」。
-   ホストと1台遊びは届いた状態がない（V._recv がない）ので、手元の G.tour.end から数える（前は描き直すまで数字が止まっていた） */
+   ホストとCPU戦は届いた状態がない（V._recv がない）ので、手元の G.tour.end から数える（前は描き直すまで数字が止まっていた） */
 function tourMs(V){const t=V.tour;if(t.paused)return t.left;
   if(!V._recv&&G&&G.tour&&APP.role!=='player')return Math.max(0,G.tour.paused?G.tour.left:G.tour.end-Date.now());
   return Math.max(0,(V._recv||Date.now())-(V._age||0)+t.left-Date.now())}
@@ -5793,13 +5701,12 @@ function renderGame(){
   const ae=document.activeElement,keep=ae&&ae.id==='amt-in'?{v:ae.value,s:ae.selectionStart,e:ae.selectionEnd}:null;
   $('#app').dataset.screen='game';
   const i=myIdx(V);
-  const oval=isOval(V),heroIn=oval&&i>=0&&(APP.role!=='local'||localHumans().length===1);
+  const oval=isOval(V),heroIn=oval&&i>=0;
   $('#app').classList.toggle('oval',oval);
   // 相手は「自分の左隣から時計回り」（＝行動する順）に並べる。自分がいなければボタンの左から
   const nP=V.players.length,from=i>=0?i:Math.max(0,V.dealer);
-  const others=V.players.map((p,j)=>[p,j]).filter(([p,j])=>!(j===i&&(APP.role!=='local'||localHumans().length===1)))
+  const others=V.players.map((p,j)=>[p,j]).filter(([p,j])=>j!==i)
     .sort((a,b)=>((a[1]-from-1+nP)%nP)-((b[1]-from-1+nP)%nP));
-  const showCover=APP.role==='local'&&G.phase==='cover'&&G.cur>=0;
   const alive=V.players.filter(p=>!p.out).length;
   let banner=APP.err;
   if(!banner&&APP.role==='player'&&!APP.hostHere)banner=NET.kind==='mqtt'?'ホストの接続が切れました。戻らなければ、20秒ほどで別の人が引き継ぎます。':'ホストが接続していません。戻ってくるまでお待ちください。';
@@ -5833,16 +5740,10 @@ function renderGame(){
     ${duelHTML(V)}
     ${APP.sheet?'':rvBtnHTML(V,i)}
     </div>
-    ${heroIn?'':meHTML(V,i)}
+    ${heroIn?'':meHTML(V)}
     <div class="dock ${isMyTurn(V,i)?'myturn':''}">${dockHTML(V,i)}</div>
     ${sheetHTML(V,i)}
-    ${showCover?`<div class="cover">
-      <p>スマホを渡してください</p>
-      <h2>${esc(G.players[G.cur].name)}<br>の番です</h2>
-      <div class="backs">${backHTML('lg')}${backHTML('lg')}</div>
-      <p>周りに見えないようにしてからタップ</p>
-      <button class="confirm" id="reveal">カードを見る</button>
-    </div>`:''}`;
+`;
   APP.sayShown=V.sayN;
   sheetAnim('game:'+(APP.sheet||'')+(APP.mtab||'')+(APP.rsub||'')+(APP.sheet==='review'&&APP.rvAt?APP.rvAt.i:''));
   bindGame(V,i);
@@ -6172,7 +6073,7 @@ function sparkle(){
   }
 }
 var PREV=null; // var: render() は起動直後にも呼ばれるため巻き上げが必要
-/* カットイン：自分の2枚が初めて見えたとき（1台遊び・オンラインは配られたとき、回し遊びは本人が手札を見たとき）に1回だけ。配る動きが終わってから */
+/* カットイン：自分の2枚が配られたときに1回だけ。配る動きが終わってから */
 function fxCut(V,i){
   if(!CUTIN.on||i<0||V.phase!=='play'||(V.board||[]).length)return;
   const p=V.players[i],cs=p&&!p.out&&!p.folded?myCards(V,i):null;if(!cs||cs.length!==2)return;
@@ -6335,7 +6236,6 @@ function bindGame(V,i){
   }
   const scrim=$('#scrim');
   if(scrim)scrim.onclick=e=>{if(e.target===scrim){APP.sheet=null;render()}};
-  on('#reveal',()=>{G.phase='play';G.reveal=G.cur;buzz(25);render()});
   $$('[data-pick]').forEach(b=>b.onclick=()=>{if(APP.role==='player'||!G)return;const [k,j]=b.dataset.pick.split(':').map(Number);buzz(8);pickToggle(k,j)});
   on('#pick-ok',()=>{if(APP.role==='player'||!G)return;buzz(20);pickDone()});
   on('#next',()=>{
