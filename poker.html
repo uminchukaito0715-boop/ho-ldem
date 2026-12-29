@@ -1198,8 +1198,29 @@ html body #app .home .wide-btn{height:54px!important;font-size:1rem}
 .bubble.onplate::after{display:none!important}
 /* 王冠：名前の前に小さく */
 .otx b .ocrown.in{display:inline-block;vertical-align:-1px;width:1.15em!important;height:1.15em!important;margin-right:2px;}
-/* 下の操作欄：ボタンが増えても上の席にかぶらないよう、必要なだけ高くする（テーブルはその分だけ小さくなる） */
-#app.oval:not(.v3d)[data-screen="game"] .dock{min-height:128px}
+/* 下の操作欄：どの場面でも同じ高さにする。高さが変わると、その分テーブルが伸び縮みしていた（2026-12-29、ユーザー「テーブルの大きさ変わるのどうにかしてほしい」）。
+   縦長の画面では、ボタンをいつも横1段（.actions.row）に並べ、押せないボタンの代わりに「フォールド扱い」「リバイする」を同じ場所へ出す */
+#app.oval:not(.v3d)[data-screen="game"] .dock{min-height:max(128px,calc(120px + env(safe-area-inset-bottom,0px)))}
+@media (orientation:portrait){
+  .actions.row{display:flex}
+  .actions.row>*{flex:1 1 0;min-width:0}.actions.row>.wide{flex-grow:1.45}
+  .actions.row>:is(#a-fold,#a-call,#a-raise){display:none}
+  #app.oval:not(.v3d):has(.oseat.hero)[data-screen="game"] .dock:not(:has(.pick,.ncguide)){height:max(128px,calc(120px + env(safe-area-inset-bottom,0px)))} /* サイドポットが多いなど、文字が増えたときは上へはみ出させる */
+  #app.oval.v3d:has(.oseat.hero)[data-screen="game"] .dock:not(:has(.pick,.ncguide)){height:calc(92px + env(safe-area-inset-bottom,0px))}
+  html body #app .actions.row .abtn{word-break:keep-all;overflow-wrap:anywhere;height:68px!important;min-height:0;padding:0 6px!important;flex-direction:column;justify-content:center;gap:2px!important;white-space:normal!important;font-size:.86rem;line-height:1.25;text-align:center}
+  html body #app.v3d .actions.row .abtn{height:52px!important}
+  html body #app .actions.row .abtn.wide{font-size:1rem}
+  html body #app .actions.row .abtn small{display:block;margin:0!important;font-size:.7rem;white-space:normal!important}
+  .actions.row>.status{align-self:center}
+  .actions.row:has(>.slide){height:68px;align-items:center}.v3d .actions.row:has(>.slide){height:52px}
+  .actions.row .slide{height:50px}
+  .actions.row:has(.rb) .slide .sn,.actions.row:has(>.wide) .rbx{display:none} /* ボタンが並ぶときは、短い文字にする */
+  .results.multi{flex-flow:row wrap;justify-content:center;gap:0 10px;font-size:.72rem;line-height:1.35}.results.multi .plabel{font-size:.7rem}
+}
+/* 自分の手札がないとき（脱落・配られていない）も、手札の場所はあけておく（テーブルと席の並びを変えないため） */
+.oseat.hero .hole:empty{height:calc(var(--cw)*1.4)}
+/* つながりなどのお知らせは、テーブルを押し下げずに上へ重ねる */
+@media (orientation:portrait){#app.oval[data-screen="game"]{position:relative}#app.oval[data-screen="game"] .banner:not(.peekonly){position:absolute;left:0;right:0;top:var(--topH,74px);z-index:8;background:rgba(60,8,12,.96);color:#ffd9d6;box-shadow:0 4px 14px #000}}
 /* 左端の席のディーラーボタンが画面からはみ出さないように */
 .oseat:not(.hero) .odealer{left:-4px!important}
 /* 自分の席の記号は、名札の右端に半分はみ出す形で縦の真ん中に（手札が大きい横向きでも重ならない） */
@@ -3950,7 +3971,7 @@ function rebuyTargets(V){
 }
 function rebuyButtons(V){
   const ts=rebuyTargets(V);
-  return ts.map(([p,j])=>`<button class="abtn rb" data-rebuy="${j}">${ts.length>1||APP.role==='local'&&localHumans().length>1?esc(p.name)+' の':''}${APP.rebuyPending?'リバイ申請中…':'リバイする'}<small>+${fmt(V.rebuyChips)} · 次のハンドから参加</small></button>`).join('');
+  return ts.map(([p,j])=>`<button class="abtn rb" data-rebuy="${j}">${ts.length>1||APP.role==='local'&&localHumans().length>1?esc(p.name)+' の':''}${APP.rebuyPending?'リバイ<wbr>申請中…':'リバイ<wbr>する'}<small>+${fmt(V.rebuyChips)}<span class="rbx"> · 次のハンドから参加</span></small></button>`).join('');
 }
 function doRebuy(j){
   if(APP.role==='player'){
@@ -4126,19 +4147,19 @@ function showButtonsHTML(V,i){
   const can=j=>{const p=V.players[j];if(!p||p.out||p.show||p.kind==='cpu')return false;
     if(APP.role==='player')return !!(APP.myCards&&APP.myCards.h===V.handNo);
     return !!(G&&G.players[j]&&G.players[j].hand.length)};
-  if(APP.role==='player'&&i>=0&&can(i))return APP.showSent===V.handNo?'<div class="status" style="grid-column:1/-1">見せる合図を送りました…</div>':'<button class="abtn quiet showbtn" data-show="'+i+'">手札を見せる</button>';
+  if(APP.role==='player'&&i>=0&&can(i))return APP.showSent===V.handNo?'<div class="status" style="grid-column:1/-1">見せる合図を送りました…</div>':'<button class="abtn quiet showbtn" data-show="'+i+'">手札を<wbr>見せる</button>';
   if(APP.role==='player')return'';
   const js=i>=0?[i]:(APP.role==='local'?localHumans().map(p=>p.id):[]);
-  return js.filter(can).map(j=>`<button class="abtn quiet showbtn" data-show="${j}">${js.length>1||i<0?esc(V.players[j].name)+' の':''}手札を見せる</button>`).join('');
+  return js.filter(can).map(j=>`<button class="abtn quiet showbtn" data-show="${j}">${js.length>1||i<0?esc(V.players[j].name)+' の':''}手札を<wbr>見せる</button>`).join('');
 }
 /* ハンドが終わったときの「次のハンドへ」。自動で配るときは残り秒数を出す（数字は #autocd を0.25秒ごとに書きかえる） */
 function nextBtnHTML(V,i){
   const n=autoLeftS(V),cd=V.autoLeft!=null?`<span class="autocd">（<span id="autocd">${n}</span>）</span>`:'';
-  if(APP.role!=='player')return`<button class="abtn wide" id="next">次のハンドへ${cd}</button>`;
+  if(APP.role!=='player')return`<button class="abtn wide" id="next">次の<wbr>ハンドへ${cd}</button>`;
   const me=i>=0?V.players[i]:null;
   if(!me||(V.tour&&me.out))return`<div class="status" style="grid-column:1/-1">${V.autoLeft!=null?`<span id="autocd">${n}</span>秒後に次のハンド`:'ホストが次のハンドを配るのを待っています'}</div>`;
   if(APP.nextSent===V.handNo)return'<div class="status" style="grid-column:1/-1">次のハンドを頼みました…</div>';
-  return`<button class="abtn wide" id="next">次のハンドへ${cd}</button>`;
+  return`<button class="abtn wide" id="next">次の<wbr>ハンドへ${cd}</button>`;
 }
 /* チップだけのショーダウン：ポットごとに勝った人を選ぶ（ホストだけが押せる。ほかの人には選んでいる様子が見える） */
 /* チップだけのときの案内（下の操作欄の上に出す） */
@@ -4160,7 +4181,7 @@ function dockHTML(V,i){
   const showBtns=showButtonsHTML(V,i);
   const host=APP.role==='host',player=APP.role==='player';
   const alive=V.players.filter(p=>p.chips>0&&!p.kicked).length;
-  const rbs=rebuyButtons(V);
+  const rbs=rebuyButtons(V),row=isOval(V)&&(APP.role!=='local'||localHumans().length===1)?'row':''; // row：縦長の画面で、ボタンを横1段に並べる（操作欄の高さを変えないため）
   if(V.status==='over'||(V.phase==='done'&&alive<2)){
     const ch=[...V.players].sort((a,b)=>b.chips-a.chips)[0];
     const go=alive>=2&&!V.ended;
@@ -4170,13 +4191,13 @@ function dockHTML(V,i){
       ?`<div class="w">チップが残っているのは <b>${esc(ch?ch.name:'—')}</b> だけ</div><div class="status">リバイすると続けられます</div>`
       :`<div class="w">優勝 <b>${esc(ch?ch.name:'—')}</b></div><div class="status">${V.handNo}ハンドで決着</div>`;
     return`${sdHandsHTML(V,i)}<div class="results">${head}</div>
-      <div class="actions">${V.ended?'':rbs}${showBtns}<button class="abtn quiet" id="result">結果を見る</button>${player?'<div class="status" style="grid-column:1/-1">ホストの操作を待っています</div>'
-        :`${go?'<button class="abtn wide" id="next">次のハンドへ</button>':''}<button class="abtn ${go?'quiet':'wide'}" id="again">${host?'ロビーに戻る':'新しいゲーム'}</button>`}</div>`;
+      <div class="actions ${row}">${V.ended?'':rbs}${showBtns}<button class="abtn quiet" id="result">結果を<wbr>見る</button>${player?'<div class="status" style="grid-column:1/-1">ホストの操作を待っています</div>'
+        :`${go?'<button class="abtn wide" id="next">次のハンドへ</button>':''}<button class="abtn ${go?'quiet':'wide'}" id="again">${host?'ロビーに<wbr>戻る':'新しい<wbr>ゲーム'}</button>`}</div>`;
   }
   if(V.phase==='done'){
     const prs=V.potResults&&V.potResults.length?V.potResults:V.players.filter(p=>p.won>0).map(w=>({label:'ポット',amount:w.won,winners:[w.name],hand:w.bestName}));
-    return`${isOval(V)?'':sdHandsHTML(V,i)}<div class="results">${prs.map(r=>`<div class="w"><span class="plabel">${esc(r.label)} ${fmt(r.amount)}</span> → <b>${r.winners.map(esc).join('・')}</b>${r.split?'（分配）':''}${r.fold||r.hand?` <span class="rh">· ${r.fold?'全員フォールド':esc(r.hand)}</span>`:''}</div>`).join('')}</div>
-      <div class="actions">${rbs}${showBtns}${nextBtnHTML(V,i)}</div>`;
+    return`${isOval(V)?'':sdHandsHTML(V,i)}<div class="results ${prs.length>1?'multi':''}">${prs.map(r=>`<div class="w"><span class="plabel">${esc(r.label)} ${fmt(r.amount)}</span> → <b>${r.winners.map(esc).join('・')}</b>${r.split?'（分配）':''}${r.fold||r.hand?` <span class="rh">· ${r.fold?'全員フォールド':esc(r.hand)}</span>`:''}</div>`).join('')}</div>
+      <div class="actions ${row}">${rbs}${showBtns}${nextBtnHTML(V,i)}</div>`;
   }
   const p=V.cur>=0?V.players[V.cur]:null;
   const mine=isMyTurn(V,i);
@@ -4193,7 +4214,7 @@ function dockHTML(V,i){
   const callLabel=!mine?'コール':toCall===0?'チェック':callAmt>=me.chips?'オールイン':'コール';
   const hostSkip=host&&p&&G&&G.players[V.cur].kind==='remote';
   return`${isOval(V)?'':sdHandsHTML(V,i)}${ncGuide(V)}<div class="status">${status}</div>
-    <div class="actions">
+    <div class="actions ${hostSkip||rbs?row:''}">
       <button class="abtn fold" id="a-fold" ${mine&&toCall>0?'':'disabled'}>${ICON.spade}<span class="al">フォールド<em>FOLD</em></span></button>
       <button class="abtn call" id="a-call" ${mine?'':'disabled'}>${ICON.coins}<span class="al">${callLabel}${mine&&callAmt>0?`<small>${fmt(callAmt)}</small>`:''}<em>${mine&&toCall===0?'CHECK':'CALL'}</em></span></button>
       <button class="abtn raise" id="a-raise" ${rb?'':'disabled'}>${ICON.up}<span class="al">${V.currentBet===0?'ベット':'レイズ'}${rb?`<small>${fmt(rb.min)}〜</small>`:''}<em>${V.currentBet===0?'BET':'RAISE'}</em></span></button>
@@ -4338,7 +4359,7 @@ function sheetHTML(V,i){
         </div>`).join('')}
       </div>
       <p class="note">収支 = 持ち点 − 購入額（最初のチップとリバイ）。${V.phase==='play'?'進行中のハンドでポットに出したチップは、まだ持ち点に含めています。':''}</p>
-      <div class="btn2"><button class="plain" id="result">結果を見る</button><button class="plain" id="recs">通算戦績</button></div>
+      <div class="btn2"><button class="plain" id="result">結果を<wbr>見る</button><button class="plain" id="recs">通算戦績</button></div>
       ${V.lastHand?'<button class="plain" id="review">前のハンドの評価を見る</button>':''}
       <button class="plain" id="close">閉じる</button>
     </div></div>`;
@@ -5689,6 +5710,7 @@ function layoutOval(){
   if(V3.on&&!V3.fail){if(window.THREE){if(layout3D())return}else if(!V3.loading)v3Load().then(()=>render()).catch(()=>render())}
   $('#app').classList.remove('v3d','v3over');if(V3.cv&&V3.cv.parentNode)V3.cv.remove();
   const box=$('#opps');if(!box)return;
+  $('#app').style.setProperty('--topH',($('#app .top')||box).offsetHeight+'px');
   const W=box.clientWidth,H=box.clientHeight;
   const hero=box.querySelector('.oseat.hero'),seats=[...box.querySelectorAll('.oseat:not(.hero)')],m=seats.length;
   // 幅が390pxより狭い画面では席を縮め、パソコンなど大きい画面では席・手札・場のカードを同じ比率のまま拡大する
@@ -5734,7 +5756,7 @@ function layoutOval(){
     // きびしい方：上半分の席の文字（テーブルの内側に出る）も避ける（スマホ横向きでPOTに文字がかかっていた）。自分の手札の上の端まで避けると、横向きの背の低い画面では場のカードが小さくなりすぎるので避けない。
     // まずゆるい方で一番大きいカードを決め、きびしい方でも14px小さいくらいまで（26px以上）で置けるならそちらを使う。置けなければゆるい方のまま
     const fTop=top+11,fBot=H-bot-11,mid=(fTop+fBot)/2;
-    const potEl=rail.querySelector('.pot'),potHW=Math.max(40,(potEl?potEl.offsetWidth:96)/2+6);
+    const potEl=rail.querySelector('.pot'),potEm=Math.max(9.9,potEl?potEl.offsetWidth/(parseFloat(getComputedStyle(potEl).fontSize)||16):0)/2,potHW=cw=>Math.max(12,cw*.36)*potEm+6; // POT の桁が増えても場のカードが動かないよう、いつも5桁分の幅をとっておく（POT の文字は、場のカードの大きさに合わせて変わる）
     const seatPos=strict=>{const ps=seats.map(s=>{const x=parseFloat(s.style.left),y=parseFloat(s.style.top);return[x,sw/2,y-sh/2,y+sh/2-(strict&&y<mid?0:14)]});
       if(hero)ps.push([W/2,hero.offsetWidth*sz/2,H-hh-2+16*sz,H]);return ps};
     const potH=cw=>low?cw*.8+10:cw+14; // POT の高さ（スマホ横向きは札を横に並べるので低い）
@@ -5747,7 +5769,7 @@ function layoutOval(){
         const tries=[];for(let by=fTop;by<=fBot;by+=1)tries.push(by);
         tries.sort((a,b)=>Math.abs(a-mid)-Math.abs(b-mid));
         for(const by of tries){if(Math.abs(by-mid)>lim)break;const r=box(by,cw),bt=by-cw*.7,bb=by+cw*.7;
-          if(r[0]>=fTop&&r[1]<=fBot&&!hitR(pos,bt,bb,Math.max(5*cw+24,128)/2)&&!hitR(pos,r[0],bt,potHW))return[cw,r]}
+          if(r[0]>=fTop&&r[1]<=fBot&&!hitR(pos,bt,bb,Math.max(5*cw+24,128)/2)&&!hitR(pos,r[0],bt,potHW(cw)))return[cw,r]}
       }
       return null;
     };
