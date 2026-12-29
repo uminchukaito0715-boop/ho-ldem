@@ -265,8 +265,6 @@ button:active:not(:disabled){transform:translateY(1px) scale(.98)}
 /* オールイン・バッドビート：輪が広がる。バッドビートはひびも入る */
 .fxwave{position:absolute;left:50%;top:44%;width:30vmin;aspect-ratio:1;margin:-15vmin;border-radius:50%;border:3px solid var(--a);opacity:0;animation:fxWave .8s .22s ease-out}
 .fxcrack{position:absolute;left:0;right:0;top:14%;width:100%;height:60%;stroke:#fff;fill:none;stroke-width:1.2;opacity:.7;stroke-dasharray:260;-webkit-mask:radial-gradient(ellipse,#000 30%,transparent 70%);mask:radial-gradient(ellipse,#000 30%,transparent 70%);animation:fxCrack .35s .3s ease-out both}
-/* 負け：静かに下りてくる */
-.fx-banner.lose .fxbig span{animation:fxSink .9s both}
 /* 小さめの知らせ（ポットを1つずつ配る・ブラインドアップなど）：文字のまわりだけ暗くする */
 .fx-banner.pota{padding-bottom:26vh}
 .fx-banner.pota .fxdim{background:radial-gradient(ellipse 90% 24% at 50% 37%,rgba(0,0,0,.9),rgba(0,0,0,.6) 55%,transparent)}
@@ -279,12 +277,18 @@ button:active:not(:disabled){transform:translateY(1px) scale(.98)}
 @keyframes fxTxt{from{opacity:0;transform:scale(1.35,1.1)}}
 @keyframes fxSub{from{opacity:0;transform:translateY(8px)}}
 @keyframes fxSlam{0%{opacity:0;transform:scale(2.6)}70%{opacity:1;transform:scale(.96)}}
-@keyframes fxSink{from{opacity:0;transform:translateY(-16px)}}
 @keyframes fxWave{from{opacity:1;transform:scale(.4)}to{opacity:0;transform:scale(5)}}
 @keyframes fxCrack{from{stroke-dashoffset:260}to{stroke-dashoffset:0}}
 .spark{position:fixed;width:7px;height:7px;border-radius:50%;pointer-events:none;background:#fffbe6;box-shadow:0 0 8px 2px rgba(255,205,100,.9)}
-.flash-screen{position:fixed;inset:0;background:radial-gradient(circle at 50% 44%,rgba(255,215,120,.4),transparent 62%);animation:fl .9s ease-out forwards}
-@keyframes fl{from{opacity:1}to{opacity:0}}
+/* 勝ち負け（YOU WIN・LOSE・WINNER）：POT の場所に小さく1行。画面は暗くせず、決め手のカードを見せる */
+.fxmini{position:fixed;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:.08em;font:800 1em/1 var(--f-num);white-space:nowrap;animation:fxOut 2.6s both}
+.fxmini[data-t=gold]{--hi:#fffbe6;--a:#f6dc92;--b:#c08a2c}
+.fxmini.row{flex-direction:row;gap:.45em}
+.fxmini.v3{padding:.3em .7em;border-radius:999px;background:linear-gradient(rgba(42,42,48,.94),rgba(8,8,10,.94));box-shadow:0 3px 10px rgba(0,0,0,.6)} /* 3D表示はチップの山に重なるので、黒い札にのせる */
+.fxmini b{font-weight:inherit;letter-spacing:.03em;color:transparent;background:linear-gradient(180deg,var(--hi) 14%,var(--a) 45%,var(--b) 60%,var(--a) 84%);-webkit-background-clip:text;background-clip:text;filter:drop-shadow(0 2px 3px rgba(0,0,0,.8));animation:fxSub .3s both}
+.fxmini small{font-size:.56em;font-weight:700;color:#fff;text-shadow:0 1px 3px #000,0 0 6px #000;animation:fxSub .3s .12s both}
+.fxmini small i{font-family:var(--f-body);font-style:normal}
+html.minion :is(#pot,.v3pot){visibility:hidden!important}
 /* ---- sheets & cover ---- */
 .scrim{position:fixed;inset:0;background:var(--scrim);display:flex;align-items:flex-end;justify-content:center;z-index:30;animation:fade .15s}
 @keyframes fade{from{opacity:0}}
@@ -6104,7 +6108,7 @@ function chipFly(from,to,n=3){
   }
 }
 /* 大きな文字を2行に分ける言葉（縦長の画面だけ） */
-const FX_LINES={'YOU WIN':['YOU','WIN'],'ALL IN':['ALL','IN'],'BAD BEAT':['BAD','BEAT'],'フルハウス':['フル','ハウス'],'フォーカード':['フォー','カード'],'ストレートフラッシュ':['ストレート','フラッシュ'],'ロイヤルフラッシュ':['ロイヤル','フラッシュ']};
+const FX_LINES={'ALL IN':['ALL','IN'],'BAD BEAT':['BAD','BEAT'],'フルハウス':['フル','ハウス'],'フォーカード':['フォー','カード'],'ストレートフラッシュ':['ストレート','フラッシュ'],'ロイヤルフラッシュ':['ロイヤル','フラッシュ']};
 const FX_TONE={allin:'red',badbeat:'red',mewin:'gold',gyaku:'gold',bigh:'gold',pota:'gold'}; // ほか（負け・他の人の勝ち）は銀
 const FX_CRACK='<svg class="fxcrack" viewBox="0 0 390 220" preserveAspectRatio="none"><path d="M195 114L150 76 128 88 92 32 70 38 40 0M195 114l52-44 18 15 42-50 26 9 30-44M195 114l-34 41-30-6-36 47-14-3-18 24M195 114l40 38 14 35 44 6 20 26M195 114l6-58-10-24 8-32M195 114l-4 53 12 20-6 33"/></svg>';
 const fxText=(big,sub,lines)=>`<div class="fxtext"><div class="fxbig ${/[^\x00-\x7f]/.test(big)?'jp':''}">${(lines||[big]).map(t=>`<span>${esc(t)}</span>`).join('')}</div>${sub?`<div class="fxsub"><span>${esc(sub).replace(/（/g,'<wbr>（').replace(/([・　])/g,'$1<wbr>')}</span></div>`:''}</div>`;
@@ -6117,11 +6121,22 @@ function fxBanner(big,sub,kind=''){
   const d=document.createElement('div');d.className='fx-banner '+kind;d.dataset.t=FX_TONE[kind]||'silver';
   const hit=kind==='allin'||kind==='badbeat';
   d.innerHTML=`<div class="fxdim"></div><div class="fxhalo"></div>${kind==='badbeat'?FX_CRACK:''}${hit?'<div class="fxwave"></div>':''}${fxText(big,sub,tall&&FX_LINES[big])}`;
-  const ms=kind==='mewin'||kind==='lose'||kind==='gyaku'||kind===''?2600:1900;d.style.setProperty('--dur',ms+'ms');
+  const ms=kind==='gyaku'||kind===''?2600:1900;d.style.setProperty('--dur',ms+'ms');
   fx.appendChild(d);fxFit(d,Math.min(W*.92,900),small?Math.min(W*.12,H*.12,52):tall?Math.min(W*.36,H*.17):Math.min(W*.16,H*.3,170));
   setTimeout(()=>d.remove(),ms);
   voice(bannerVoice(big),{ttl:5000});if(sub)voiceSay(sub);
-  if(kind==='mewin'){const f=document.createElement('div');f.className='flash-screen';fx.appendChild(f);setTimeout(()=>f.remove(),1000)}
+}
+/* 勝ち負けの知らせ：大きな文字は主張が強すぎたので、POT の場所に小さく出す（2026-12-27、ユーザーが図で確認）。出ている間は POT を隠し、次のハンドが始まったらすぐ消す */
+function fxMiniOff(){clearTimeout(fxMiniOff.t);document.documentElement.classList.remove('minion');$$('#fx .fxmini').forEach(e=>e.remove())}
+function fxMini(big,name,amt,kind,say){
+  const fx=$('#fx');if(!fx)return;fxMiniOff();
+  const box=$('#app .mid'),v3=$('#app').classList.contains('v3d'),p=v3?$('.v3pot'):$('#pot'),q=p&&p.offsetWidth?p.getBoundingClientRect():null,m=box?box.getBoundingClientRect():{left:0,top:0,width:innerWidth,height:innerHeight};
+  const d=document.createElement('div'),row=v3||$('#app').classList.contains('olow');d.className='fxmini'+(row?' row':'')+(v3?' v3':'');d.dataset.t=FX_TONE[kind]||'silver';
+  d.innerHTML=`<b>${big}</b>${name||amt?`<small>${name?`<i>${esc(name)}</i>`:''}${name&&amt?'　':''}${amt?'+'+fmt(amt):''}</small>`:''}`;
+  d.style.cssText=`left:${q?q.left+q.width/2:m.left+m.width/2}px;top:${q?q.top+q.height/2:m.top+m.height*.5}px;font-size:${Math.round(Math.max(24,Math.min(54,(q?q.height:52)*.58)))}px`;
+  fx.appendChild(d);if(q)document.documentElement.classList.add('minion');
+  fxMiniOff.t=setTimeout(fxMiniOff,2600);
+  voice(bannerVoice(big),{ttl:5000});if(say)voiceSay(say);
 }
 /* カットイン：強い手札が自分に配られたとき、自分の画面だけに出す。文字と光の色は強さ順に 金＞赤＞青。
    音や振動は出さない（同じ部屋で遊んでいると、まわりに手札がばれるため）。タップで消せる */
@@ -6186,6 +6201,7 @@ function fxAfterRender(V,i){
     if(now.mplace>1&&!P.mplace){const pl=now.mplace;setTimeout(()=>fxBanner(`${pl}位`,'脱落しました（観戦はそのまま続けられます）',''),3000)}
   }
   if(V.handNo!==P.handNo){
+    fxMiniOff();
     if(V.handNo>0)APP.dealEnd=performance.now()+dealGo(0);
   }else{
     const nb=V.board.length-P.board;if(nb>0&&APP.bAnim&&APP.bAnim.peel){luxPeel();SFX.river(1.45)}
@@ -6218,7 +6234,8 @@ function fxAfterRender(V,i){
       const rev=V.ro&&V.ro.rev;
       SFX.win(rev?'rev':meWin?'me':iLost?'lost':'',(V.potResults||[]).reduce((t,r)=>t+r.amount,0)>=V.bb*40,shown?.45:0,ws.length?panOf(seatEl(ws[0][1])):0);
       if(rev){fxBanner('逆転！',(V.players[rev.id]&&V.players[rev.id].pid===(V.players[i]||{}).pid?'あなた':rev.name)+`の逆転勝ち（リバー前 勝率${rev.from}%）`,'gyaku');SFX.reversal();buzz([30,40,30,40,80]);setTimeout(sparkle,250)}
-      else setTimeout(()=>fxBanner(meWin?'YOU WIN':iLost?'LOSE':'WINNER',ws.map(([p])=>p.name).join('・')+(hand?`　${hand}`:''),meWin?'mewin':iLost?'lose':''),lx?950:0);
+      else{const say=ws.map(([p])=>p.name).join('・')+(hand?`　${hand}`:'');
+        lxLater(lx?950:0,()=>meWin?fxMini('YOU WIN','',V.players[i].won,'mewin',say):iLost?fxMini('LOSE','',0,'lose',say):fxMini('WINNER',ws.map(([p])=>p.name).join('・'),ws.length===1?ws[0][0].won:0,'',say))}
       if(!lx&&(meWin||/ストレートフラッシュ|ロイヤル|フォーカード|フルハウス/.test(hand)))setTimeout(sparkle,200);
       // 大きい役：フルハウス以上で勝ったら、役名を大きく出す
       if(V.showdown&&HAND_RANK(hand)>=6)setTimeout(()=>{fxBanner(hand,ws.map(([p])=>p.name).join('・'),'bigh');sparkle();clip('impact',{vol:.8,rev:.35})},lx?3600:2700);
@@ -6381,7 +6398,7 @@ function bindGame(V,i){
 function render(){
   const s=APP.screen;
   document.documentElement.dataset.scr=s==='game'?'game':s==='home'?'home':'other';
-  if(s!=='game')PREV=null;else APP.sub=''; // 待合室の小窓を開いたままゲームが始まったら、閉じておく
+  if(s!=='game'){PREV=null;fxMiniOff()}else APP.sub=''; // 待合室の小窓を開いたままゲームが始まったら、閉じておく
   if(s!=='lobby')$('#app').dataset.screen=s;
   if(s==='home')renderHome();
   else if(s==='local-setup')renderSetup();
