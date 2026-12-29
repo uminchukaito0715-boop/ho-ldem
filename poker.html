@@ -1268,12 +1268,8 @@ html body #app#app .mid .felt:has(.pots) .pot{visibility:visible!important}
 /* カードを走る光 */
 .lxsh{position:absolute;inset:0;overflow:hidden;border-radius:inherit;pointer-events:none;z-index:5}.lxsh::before{content:'';position:absolute;inset:-30% -60%;background:linear-gradient(105deg,transparent 42%,rgba(255,255,255,.95) 50%,transparent 58%);transform:translateX(-70%);animation:lxsh .6s ease-out forwards}
 @keyframes lxsh{to{transform:translateX(70%)}}
-/* 絞り：大きなカードをゆっくりめくる */
-.lxpeel{position:fixed;z-index:56;pointer-events:none;filter:drop-shadow(0 26px 30px rgba(0,0,0,.75))}.lxpeel .card{position:absolute!important;inset:0;margin:0!important;transform:none!important}
-.lxpeel .fold{position:absolute;z-index:9;left:0;right:0;height:17%;pointer-events:none;background:linear-gradient(#77736a,#fffefb 26%,#e4e0d6 58%,#8d897f 88%,#5c5952);border-radius:3px;box-shadow:0 9px 13px rgba(0,0,0,.55)}
-.lxshade{position:fixed;inset:0;z-index:54;pointer-events:none;background:radial-gradient(ellipse at 50% 50%,rgba(0,0,0,.35),rgba(0,0,0,.82))}
 .lxfly{position:fixed!important;z-index:57;pointer-events:none;margin:0!important}
-html:is(.lxshk,:has(.lxred,.lxpeel,.lxc)),html:is(.lxshk,:has(.lxred,.lxpeel,.lxc)) body{overflow:hidden}
+html:is(.lxshk,:has(.lxred,.lxc)),html:is(.lxshk,:has(.lxred,.lxc)) body{overflow:hidden}
 @media (prefers-reduced-motion:reduce){#lx,.lxspot,.lxring{display:none}}
 </style>
 <div id="bgx" aria-hidden="true"></div>
@@ -2972,7 +2968,7 @@ function roDeal(){
   calcEq().then(ok=>{
     if(!ok||!G.ro)return;
     changed();
-    if(G.board.length>=5)roLater(roShowdown,3900);else roLater(roHold,flop?2300:1700);
+    if(G.board.length>=5)roLater(roShowdown,2400);else roLater(roHold,flop?2300:1700);
   });
 }
 function roShowdown(){showdown(true)}
@@ -4363,7 +4359,7 @@ function sheetHTML(V,i){
 }
 
 /* ---------- 演出（2026-12-27、ユーザーが「素材（元データ）/演出の見本.html」で確かめて決めた） ----------
-   幕が開く・カードを配る・照明・フロップ・リバーをゆっくりめくる・オールイン・勝ち。
+   幕が開く・カードを配る・照明・カードがめくれる光・オールイン・勝ち。リバーをゆっくりめくる演出は、ユーザーの希望でやめた（2026-12-29）。
    描き直しで消えないように、粒（#lx の canvas）・幕・大きなカード・飛ぶチップは body に置く。テーブルの中に置く光（照明・勝ちの光）と、カードを隠しておく動きは、
    始めた時刻を APP に覚えておき、描き直すたびに続きから付け直す（luxPaint）。
    「動きを減らす」の端末と、設定「派手な演出」がオフのときは出さない。3D表示では、テーブルの上に置くもの（配る・照明・ふちの光・勝ちの光）を出さない */
@@ -4454,26 +4450,6 @@ function luxPaint(V,i){
 }
 /* 場のカードをめくったときの光。at＝めくれる時刻 */
 function luxFlip(k,at,big){lxLater(at,()=>{const c=$$('.board .card')[k];if(!c)return;lxSheen(c);const [x,y]=centerOf(c);LX.burst(x,y+18,big?14:6,'gold',[30,big?200:110],{g:120,r:3});if(big)LX.ring(x,y,110,'#fff',5)})}
-/* リバーをゆっくりめくる（オールイン勝負だけ）。大きなカードを下から少しずつめくり、最後にテーブルへ置く。長さは PEEL_MS */
-const PEEL_MS=2600;
-function luxPeel(){
-  const v3=$('#app').classList.contains('v3d')&&V3.cv&&V3.cam; // 3D表示：置く場所と大きさは、テーブルの上のカード（5枚目）に合わせる
-  const b=$$('.board .card')[4],mid=$('#app .mid');if(!b||!mid)return;
-  const w0=b.offsetWidth,q=b.getBoundingClientRect(),m=mid.getBoundingClientRect(),w=Math.min(210,innerWidth*.5,innerHeight*.42),k=w/w0,h=w*1.4,X=innerWidth/2-w/2,Y=Math.max(8,m.top+m.height/2-h/2),T=1500,go={duration:T,delay:340,fill:'both'};
-  const sh=lxEl('lxshade',PEEL_MS+80);sh.animate([{opacity:0},{opacity:1,offset:.1},{opacity:1,offset:.87},{opacity:0}],{duration:PEEL_MS,fill:'both'});
-  const d=lxEl('lxpeel',PEEL_MS+40);d.style.cssText=`width:${w}px;height:${h}px;left:${X}px;top:${Y}px`;
-  const fc=b.cloneNode(true);fc.getAnimations&&fc.getAnimations().forEach(a=>a.cancel());fc.querySelectorAll('.cb,.lxsh').forEach(e=>e.remove());fc.style.cssText+=`;--cw:${w}px;width:${w}px!important;height:${h}px!important;opacity:1`;
-  const cw=parseFloat(getComputedStyle(b).getPropertyValue('--cw'));if(cw>0)fc.style.setProperty('--cw',cw*k+'px');
-  const bk=document.createElement('div');bk.className='card back';bk.style.cssText=`width:${w}px!important;height:${h}px!important`;const fo=document.createElement('div');fo.className='fold';d.append(fc,bk,fo);
-  let hx=q.left+q.width/2,hy=q.top+q.height/2,hs=1/k;
-  if(v3){const c=V3.cv.getBoundingClientRect(),M=V3.o.board[4],z=V3.bsc||1,p=x=>v3Project(new THREE.Vector3(v3BoardX(4)+x,.06+Math.sin(V3.btilt||0)*.53*z,V3_BZ),c.width,c.height),a=p(-.38*z),e=p(.38*z);hx=c.left+(a[0]+e[0])/2;hy=c.top+(a[1]+e[1])/2;hs=(e[0]-a[0])/w}
-  const home=`translate(${hx-innerWidth/2}px,${hy-(Y+h/2)}px) scale(${hs})`;
-  d.animate([{transform:home+' rotate(-20deg)',opacity:.2,offset:0},{transform:'none',opacity:1,offset:.14,easing:'linear'},{transform:'none',offset:.85},{transform:'scale(1.1)',offset:.9,easing:'cubic-bezier(.6,0,.9,.4)'},{transform:home,offset:1}],{duration:PEEL_MS,easing:'cubic-bezier(.2,.8,.25,1)',fill:'both'});
-  const kf=[[0,0],[.12,0],[.4,.2],[.5,.17],[.7,.36],[.8,.33],[1,1.05]];
-  bk.animate(kf.map(([o,p])=>({clipPath:`inset(0 0 ${p*100}% 0)`,offset:o,easing:'ease-in-out'})),go);fo.animate(kf.map(([o,p])=>({top:(100-p*100)+'%',opacity:p?1:0,transform:`scaleY(${p?1:.1})`,offset:o,easing:'ease-in-out'})),go);
-  lxLater(1800,()=>{lxSheen(fc);LX.burst(innerWidth/2,Y+h/2,34,'gold',[120,460],{r:4})});
-  lxLater(PEEL_MS,()=>{const x=hx,y=hy;LX.ring(x,y,150,'#fff',8);LX.ring(x,y,90,'#ffcf6a',5);LX.burst(x,y+10,18,'white',[60,240],{r:3,g:200});lxShake($('#app .mid'),6,380)});
-}
 /* オールイン：画面が赤く沈み、テーブルのふちを光が走る。文字（ALL IN）は 0.45秒ためてから */
 function luxAllin(){
   const rd=lxEl('lxred',2700),o={duration:2650,fill:'both'},fade=[{opacity:0},{opacity:1,offset:.15},{opacity:1,offset:.78},{opacity:0}];rd.animate(fade,o);
@@ -4500,10 +4476,9 @@ function luxWin(V,j,pot){
 const tiltOf=c=>{let h=3;for(const ch of String(c))h=(h*31+ch.charCodeAt(0))%97;return((h/96-.5)*2.6).toFixed(2)+'deg'};
 function boardFX(){
   const A=APP.bAnim;if(!A||!Element.prototype.animate)return;
-  const el=performance.now()-A.t0,flop=A.to-A.from===3,total=A.dur||(flop?1420:800);
+  const el=performance.now()-A.t0,flop=A.to-A.from===3,total=flop?1420:800;
   if(el>=total){APP.bAnim=null;return}
   const cs=$$('.board .card');if(!cs.length)return;
-  if(A.peel){const c=cs[4];if(c){const a=c.animate([{opacity:0},{opacity:0}],{duration:total});a.currentTime=el}return} // 大きなカード（luxPeel）が置かれるまで隠しておく
   const step=cs[1]?cs[1].getBoundingClientRect().left-cs[0].getBoundingClientRect().left:0;
   for(let k=A.from;k<A.to;k++){
     const c=cs[k];if(!c)continue;
@@ -4867,7 +4842,7 @@ function duelState(V){
   if(!r||!V.tabled||V.phase!=='play'||!isOval(V)){APP.duel=null;return null}
   const live=V.players.map((p,j)=>({p,j})).filter(({p})=>!p.out&&!p.folded);
   if(live.length<2||live.some(({p})=>!p.show)){APP.duel=null;return null}
-  const bl=V.board.length,now=performance.now(),A=APP.bAnim,wait=A?Math.max(0,(A.dur||(A.to-A.from===3?1420:800))-(now-A.t0)):0;
+  const bl=V.board.length,now=performance.now(),A=APP.bAnim,wait=A?Math.max(0,(A.to-A.from===3?1420:800)-(now-A.t0)):0;
   let D=APP.duel;if(!D||D.hand!==V.handNo)D=APP.duel={hand:V.handNo,bl:-1,w:null,top:-1,rv:false,prev:null,t0:now};
   const award=r.st==='award',eqH=r.eqH||{},ready=eqH[bl]&&live.every(({p})=>p.eqW!=null);
   if(ready&&D.bl!==bl){
@@ -4972,7 +4947,7 @@ function heroHTML(V,i){
   if(cards&&!p.out){
     const hk=V.handNo+'|'+p.pid+'|'+cards.join();const anim=APP.holeKey!==hk&&!(luxOn()&&!v3Active());APP.holeKey=hk;
     hole=cards.map((c,k)=>cardHTML(c,V,`${v3Active()?'lg ':''}${p.folded?'dim':''} ${anim?'deal':''}`,anim?`--d:${k*.12}s`:'')).join(''); // 3Dでは場のカードと同じ並び（左上に数字、右下に大きいマーク）
-    const cs=cards.map(dec),bd=(APP.bAnim&&APP.bAnim.peel?V.board.slice(0,4):V.board||[]).map(dec); // リバーをめくり終わるまで、役の名前は前のまま
+    const cs=cards.map(dec),bd=(V.board||[]).map(dec);
    
     if(p.folded)hint='フォールド中';
     else if(bd.length>=3)hint=[best(cs.concat(bd)).name,...drawNames(cs,bd)].join('・');
@@ -5437,8 +5412,6 @@ function v3Sync(V,seatPos,W,H){
     if(m.visible&&!m.userData.going&&sameHand&&(P.board||[])[k]===key){if(!anim(m)){m.position.copy(fin(k));m.rotation.set(V3.btilt||0,0,0)}return}
     m.userData.going=false;m.visible=true;
     if(reduce||!sameHand){m.position.copy(fin(k));m.rotation.set(V3.btilt||0,0,0)}
-    else if(k===4&&APP.bAnim&&APP.bAnim.peel){ // 大きなカードをめくっている間（luxPeel）は、テーブルの下に隠しておき、置かれる時にここへ出す
-      m.position.copy(fin(k)).setY(-4);m.rotation.set(V3.btilt||0,0,0);v3Anim(m,fin(k),1,{arc:0,delay:Math.max(0,APP.bAnim.dur-(performance.now()-APP.bAnim.t0)-60)})}
     else ks.push(k);
   });
   const segs=[],fl=ks.filter(k=>k<3);if(fl.length)segs.push(fl);ks.filter(k=>k>=3).forEach(k=>segs.push([k]));
@@ -5810,7 +5783,7 @@ function renderGame(){
   if(!banner&&APP.role==='player'&&!APP.hostHere)banner=NET.kind==='mqtt'?'ホストの接続が切れました。戻らなければ、20秒ほどで別の人が引き継ぎます。':'ホストが接続していません。戻ってくるまでお待ちください。';
   if(!banner&&APP.role!=='local'&&!APP.connected)banner='再接続しています…';
   if(!banner&&i>=0&&V.phase==='play'&&!V.players[i].folded&&swapped(V.players[i],V.handNo))banner='別の端末から席に戻ったので、このハンドの手札は見えません。次のハンドから見えます。';
-  if(APP.bHand===V.handNo&&V.board.length>APP.bLen&&!RM.matches)APP.bAnim={from:APP.bLen,to:V.board.length,t0:performance.now(),...(V.tabled&&V.board.length===5&&APP.bLen===4&&luxOn()&&!V.noCards?{peel:1,dur:PEEL_MS}:{})};
+  if(APP.bHand===V.handNo&&V.board.length>APP.bLen&&!RM.matches)APP.bAnim={from:APP.bLen,to:V.board.length,t0:performance.now()};
   else if(APP.bHand!==V.handNo)APP.bAnim=null;
   APP.bHand=V.handNo;APP.bLen=V.board.length;
   APP.duelS=duelState(V);$('#app').classList.toggle('duelon',!!APP.duelS);
@@ -5833,7 +5806,7 @@ function renderGame(){
       <div class="felt-head">${STREET_EN[V.street]||''}${V.street?`<small>${STREET_JP[V.street]}</small>`:''}</div>
       <div class="board">${[0,1,2,3,4].map(k=>cardHTML(V.board[k],V,'lg'+(!V.board[k]&&roHoldSlot(V,k)?' hold'+(V.ro.next==='river'?' long':''):''),V.board[k]?`--tilt:${tiltOf(V.board[k])}`:'')).join('')}</div>
       <div class="pot potd" id="pot"><span class="ptag">POT</span><span class="pnum">${fmt(V.phase==='done'?V.players.reduce((s,p)=>s+(p.won||0),0):potV(V)-(roAwarding(V)?V.players.reduce((s,p)=>s+(p.won||0),0):0))}</span></div>
-      <div class="say ${APP.sayShown!==V.sayN?'flash':''}">${esc(APP.bAnim&&APP.bAnim.peel?'リバーをめくっています…':V.say)}</div>
+      <div class="say ${APP.sayShown!==V.sayN?'flash':''}">${esc(V.say)}</div>
     </div></div>
     ${duelHTML(V)}
     ${APP.sheet?'':rvBtnHTML(V,i)}
@@ -6204,8 +6177,7 @@ function fxAfterRender(V,i){
     fxMiniOff();
     if(V.handNo>0)APP.dealEnd=performance.now()+dealGo(0);
   }else{
-    const nb=V.board.length-P.board;if(nb>0&&APP.bAnim&&APP.bAnim.peel){luxPeel();SFX.river(1.45)}
-    else if(nb>0){if(nb>=3)SFX.flop(.25);else SFX.river(.2);if(luxOn()&&!V.noCards&&lux2D())for(let k=0;k<nb;k++)luxFlip(P.board+k,nb>=3?830+170*k:600,nb<3)}
+    const nb=V.board.length-P.board;if(nb>0){if(nb>=3)SFX.flop(.25);else SFX.river(.2);if(luxOn()&&!V.noCards&&lux2D())for(let k=0;k<nb;k++)luxFlip(P.board+k,nb>=3?830+170*k:600,nb<3)}
     for(const [pid,o] of Object.entries(now.acts)){
       const q=P.acts[pid];if(!q||q.a===o.a||!o.a)continue;
       const a=o.a,el=seatEl(o.j);
